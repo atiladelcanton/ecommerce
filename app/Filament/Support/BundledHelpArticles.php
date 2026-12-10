@@ -1913,7 +1913,21 @@ Ao editar valores já cadastrados:
 
 Para mais exemplos e regras, consulte **[Variações, medidas e estoque](/admin/ajuda?topico=variacoes)**.
 
-## Passo 6 — Disponibilidade e estoque geral
+## Passo 6 — Tabela de medidas do produto (opcional)
+
+Use a seção **Tabela de medidas (opcional)** quando o comprador precisar consultar medidas por tamanho. Ela é independente das variações, dos SKUs, dos preços e do estoque.
+
+1. Em **O que as medidas representam**, escolha **Medidas da peça** para dimensões do produto pronto ou **Medidas corporais** para dimensões do corpo.
+2. Em **Como medir**, explique o método quando isso ajudar. Por exemplo, uma peça pode ser medida estendida sobre uma superfície plana, se esse for o método confirmado para ela.
+3. Em **Tolerância informada pelo fabricante**, informe centímetros somente quando o fabricante ou fornecedor tiver confirmado esse valor. Deixe vazio quando não houver tolerância conhecida.
+4. Em **Tamanhos e medidas**, clique em **Adicionar tamanho**, escreva o tamanho e adicione uma ou mais medidas com nome e valor em centímetros. Repita para cada tamanho. Os nomes podem variar conforme o produto, por exemplo largura, comprimento, manga, circunferência ou outra medida pertinente.
+5. Clique em **Salvar**. Ao editar, altere ou remova as linhas e salve novamente para atualizar a tabela pública.
+
+Na página do produto, **Tabela de medidas** aparece recolhida perto das opções de compra. O comprador pode abri-la por teclado ou toque; em telas estreitas, a tabela pode ser deslizada dentro da própria área sem alargar a página. O link não aparece quando não há uma tabela válida.
+
+**Erros comuns:** cada tamanho precisa ter pelo menos uma medida; os valores devem ser maiores que zero e ter no máximo duas casas decimais; não repita o mesmo tamanho nem o nome de uma medida na mesma linha. Não confunda medidas da peça com medidas corporais e não publique números estimados. Produtos sem tamanho ou sem dados confirmados podem deixar toda a seção vazia.
+
+## Passo 7 — Disponibilidade e estoque geral
 
 Na seção **Disponibilidade**:
 
@@ -1925,7 +1939,7 @@ Na seção **Disponibilidade**:
 
 **Se você usa variações:** o estoque geral pode ser compartilhado pelas combinações cujo campo Estoque esteja vazio. Não confunda estoque geral com estoque individual de cada combinação.
 
-## Passo 7 — Dados para entrega (frete)
+## Passo 8 — Dados para entrega (frete)
 
 Na seção **Dados para entrega**, preencha o peso e as dimensões da **unidade embalada para envio**:
 
@@ -1938,7 +1952,7 @@ Não use apenas as dimensões do produto fora da caixa. O sistema e as transport
 
 **Se uma variação usa embalagem diferente**, preencha os quatro campos dela nos detalhes da combinação; caso contrário, as medidas gerais serão usadas.
 
-## Passo 8 — Publicação
+## Passo 9 — Publicação
 
 Na seção **Publicação**, confira:
 

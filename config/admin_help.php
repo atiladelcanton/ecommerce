@@ -9,7 +9,7 @@ return [
         'configurar-loja' => ['title' => 'Dados da loja e identidade visual', 'group' => 'Comece aqui', 'summary' => 'Nome, CNPJ, endereço, logo, cores, WhatsApp, SEO e seleção de template.'],
         'acessos-seguranca' => ['title' => 'Usuários, grupos, permissões e segurança', 'group' => 'Comece aqui', 'summary' => 'Cadastre operadores, controle módulos por grupo e proteja contas e credenciais.'],
         'categorias' => ['title' => 'Cadastrar e organizar categorias', 'group' => 'Catálogo e conteúdo', 'summary' => 'Categoria, imagem, ordenação, ativação e alteração.'],
-        'produtos' => ['title' => 'Cadastrar produtos passo a passo', 'group' => 'Catálogo e conteúdo', 'summary' => 'Passo a passo completo: fotos, preços, variações livres, estoque, frete, IA e publicação.'],
+        'produtos' => ['title' => 'Cadastrar produtos passo a passo', 'group' => 'Catálogo e conteúdo', 'summary' => 'Passo a passo completo: fotos, preços, variações, guia opcional de medidas, estoque, frete e publicação.'],
         'variacoes' => ['title' => 'Variações, medidas e estoque', 'group' => 'Catálogo e conteúdo', 'summary' => 'Combinações, preço próprio, estoque compartilhado, peso e dimensões.'],
         'promocoes' => ['title' => 'Preços e promoções', 'group' => 'Catálogo e conteúdo', 'summary' => 'Preço normal, promoção, vitrine e destaque de produtos.'],
         'banners' => ['title' => 'Banners: imagens, formatos e agendamento', 'group' => 'Catálogo e conteúdo', 'summary' => 'Medidas sugeridas, desktop/mobile, links, vigência e problemas frequentes.'],

@@ -48,7 +48,7 @@ A avaliação parte dos prints desktop/mobile e do formulário administrativo fo
 | CFG-01 | Corrigir cadastro e preço de apresentação | P0 | Pendente de conferência | Decisão comercial |
 | DEV-01 | Disponibilidade Em breve | P0 | Pendente de análise do código | Estados de disponibilidade |
 | DEV-02 | Melhorar apresentação da galeria de produto | P0 | Pendente | Componentes do tema |
-| DEV-03 | Tabela de medidas | P0 | Pendente | Dados reais do fornecedor |
+| DEV-03 | Tabela de medidas | P0 | Implementado; aguardando dados reais | Validação comercial das medidas |
 | CFG-02 | Personalizar textos institucionais | P1 | Pendente de conferência | Configurações existentes |
 | DEV-04 | Avise-me no lançamento | P1 | Pendente | DEV-01 e canal de comunicação |
 | DEV-05 | Modalidade de pré-venda | P1, bloqueador antes de receber pré-vendas | Pendente | Estoque, checkout, prazos e pagamentos |
@@ -137,16 +137,16 @@ Nos prints, o título já não menciona Essential, mas a descrição ainda cont�
 
 **Objetivo:** ajudar o cliente a escolher corretamente o tamanho e reduzir dúvidas e trocas.
 
-- [ ] Verificar se o sistema já possui ficha técnica, atributos, anexos, tabelas ou conteúdo rico que resolvam a necessidade. Priorizar configuração em vez de novo módulo.
-- [ ] Se necessário, disponibilizar tabela de medidas opcional por produto ou modelo reutilizável, permitindo associação adequada a diferentes fornecedores/modelagens.
-- [ ] Mostrar a tabela próxima à seleção de tamanho, por link/botão `Tabela de medidas`, modal acessível ou seção expansível.
-- [ ] Permitir cadastrar tamanhos e medidas em centímetros conforme a modelagem real. Exemplo de estrutura: tamanho, largura da peça, comprimento e manga quando disponível. Os campos podem variar conforme o produto.
-- [ ] Incluir instrução de como medir uma camiseta estendida sobre superfície plana e indicar tolerância somente quando informada pelo fornecedor.
-- [ ] Não publicar números inventados. Obter tabela do fornecedor e conferir na amostra física. Diferenciar medida da peça de medida corporal.
-- [ ] Se não houver dados, não exibir tabela vazia ou falsa. Permitir que produtos de outros segmentos não utilizem esse recurso.
-- [ ] Garantir boa leitura mobile, sem obrigar rolagem horizontal da página.
+- [x] Verificar se o sistema já possui ficha técnica, atributos, anexos, tabelas ou conteúdo rico que resolvam a necessidade. Priorizar configuração em vez de novo módulo.
+- [x] Disponibilizar tabela de medidas opcional por produto, sem criar um módulo de modelos compartilhados.
+- [x] Mostrar a tabela próxima à seleção de tamanho em uma seção expansível acessível.
+- [x] Permitir cadastrar tamanhos, medidas nomeadas em centímetros e campos diferentes conforme o produto.
+- [x] Incluir instruções de medição opcionais e tolerância somente quando informada pelo fornecedor.
+- [x] Diferenciar medidas da peça de medidas corporais e orientar o operador a usar dados confirmados.
+- [x] Se não houver dados, não exibir tabela vazia ou falsa. Permitir que produtos de outros segmentos não utilizem esse recurso.
+- [x] Garantir boa leitura mobile, limitando a rolagem horizontal à tabela.
 
-**Critérios de aceitação:** tabela real P/M/G/GG vinculada ao modelo correto; consulta disponível perto da escolha de tamanho; produtos sem tabela funcionam normalmente; edição administrativa refletida no storefront; sem alterações no SKU ou estoque.
+**Critérios de aceitação:** a funcionalidade e edição administrativa estão implementadas; consulta fica perto da escolha de tamanho; produtos sem tabela funcionam normalmente; não há alterações em SKU ou estoque. **Pendente:** cadastrar e validar medidas reais P/M/G/GG com o responsável comercial; nenhum valor comercial foi preenchido nesta entrega.
 
 ## 5. P1 — Conversão e operação comercial
 

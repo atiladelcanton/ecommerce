@@ -44,6 +44,8 @@ Cost price is administrative only.
 
 Promotional price is effective only when it is non-null, positive and strictly lower than regular selling price.
 
+Products may optionally store a size guide with named centimeter measurements per size. The guide identifies whether values describe the garment or body, may include measurement instructions and a manufacturer-provided tolerance, and is presented near product options. Empty guides are omitted; guides do not affect variants, SKUs, prices or stock. Commercial measurements must be confirmed before publication.
+
 ## Banners
 
 Planned fields:

@@ -267,6 +267,17 @@ a.store-contact-value:hover { color: var(--color-store-red); }
 .store-product-detail .product-combination-more:hover { text-decoration: underline; }
 .store-product-detail .product-variant-confirmation { display: flex; align-items: center; gap: .65rem; margin-top: 1rem; padding: .7rem .85rem; border-radius: 8px; background: #f0fdf4; color: #166534; font-size: .8125rem; }
 .store-product-detail .product-variant-stock { font-weight: 400; }
+.store-product-detail .product-size-guide { margin-top: 1.25rem; border: 1px solid var(--color-store-border); border-radius: 8px; background: #fff; }
+.store-product-detail .product-size-guide > summary { padding: .8rem 1rem; color: var(--color-store-ink); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.store-product-detail .product-size-guide > summary:focus-visible,
+.store-product-detail .product-size-guide-table-wrap:focus-visible { outline: 2px solid var(--color-store-red); outline-offset: 3px; }
+.store-product-detail .product-size-guide-content { display: grid; gap: .65rem; padding: 0 1rem 1rem; color: var(--color-store-muted); font-size: .8125rem; line-height: 1.55; }
+.store-product-detail .product-size-guide-basis { color: var(--color-store-ink); font-weight: 600; }
+.store-product-detail .product-size-guide-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; border: 1px solid var(--color-store-border); border-radius: 6px; }
+.store-product-detail .product-size-guide-table { width: max-content; min-width: 100%; border-collapse: collapse; color: var(--color-store-ink); font-size: .8125rem; text-align: left; }
+.store-product-detail .product-size-guide-table :is(th, td) { padding: .6rem .75rem; border-bottom: 1px solid var(--color-store-border); white-space: nowrap; }
+.store-product-detail .product-size-guide-table thead { background: var(--color-store-soft); }
+.store-product-detail .product-size-guide-table tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 639px) {
     .store-product-detail .product-variant-picker { padding: .8rem; }
     .store-product-detail .product-combination-option { gap: .5rem; padding: .7rem .6rem; flex-wrap: wrap; }

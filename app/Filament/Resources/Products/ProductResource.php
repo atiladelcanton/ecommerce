@@ -295,6 +295,36 @@ final class ProductResource extends Resource
                         ]),
                     Text::make('Para retirar um valor, exclua-o da característica e clique em Gerar / atualizar combinações. Para deixar o produto sem opções, use Remover todas as variações (ou retire a última característica e gere novamente). Depois clique em Salvar. Pedidos anteriores são preservados e reservas ativas podem impedir a exclusão.'),
                 ]),
+            Section::make('Tabela de medidas (opcional)')
+                ->description('Use somente quando o produto tiver tamanhos ou medidas úteis ao comprador. Informe dados confirmados; esta tabela não altera opções, SKU, preço nem estoque.')
+                ->schema([
+                    Select::make('size_guide.basis')->label('O que as medidas representam')
+                        ->options(['garment' => 'Medidas da peça', 'body' => 'Medidas corporais'])
+                        ->placeholder('Selecione o tipo de medida')
+                        ->helperText('Escolha “Medidas da peça” para dimensões do produto pronto; “Medidas corporais” para dimensões do corpo.'),
+                    Textarea::make('size_guide.instructions')->label('Como medir')
+                        ->rows(2)->maxLength(2000)
+                        ->placeholder('Ex.: Deixe a peça estendida em uma superfície plana antes de medir.'),
+                    TextInput::make('size_guide.tolerance_cm')->label('Tolerância informada pelo fabricante')
+                        ->numeric()->minValue(0.01)->step('0.01')->suffix('cm')
+                        ->helperText('Opcional. Preencha somente se o fornecedor ou fabricante informar uma tolerância.'),
+                    Repeater::make('size_guide.rows')->label('Tamanhos e medidas')
+                        ->defaultItems(0)->maxItems(30)->collapsible()
+                        ->addActionLabel('Adicionar tamanho')
+                        ->itemLabel(fn (array $state): string => filled($state['size'] ?? null) ? 'Tamanho '.trim((string) $state['size']) : 'Novo tamanho')
+                        ->columns(['default' => 1, 'lg' => 2])
+                        ->schema([
+                            TextInput::make('size')->label('Tamanho')->required()->maxLength(40)->placeholder('Ex.: P, M, G ou 42'),
+                            Repeater::make('measurements')->label('Medidas deste tamanho')
+                                ->defaultItems(0)->maxItems(12)->addActionLabel('Adicionar medida')
+                                ->columns(['default' => 1, 'lg' => 2])
+                                ->schema([
+                                    TextInput::make('label')->label('Nome da medida')->required()->maxLength(80)
+                                        ->placeholder('Ex.: Largura da peça, comprimento ou manga'),
+                                    TextInput::make('value_cm')->label('Valor')->required()->numeric()->minValue(0.01)->maxValue(999999.99)->step('0.01')->suffix('cm'),
+                                ]),
+                        ]),
+                ]),
             Section::make('Disponibilidade')->columns(['default' => 1, 'lg' => 2])->schema([
                 Select::make('availability')->label('Disponibilidade')->options(self::availabilityOptions())->required()->default(ProductAvailability::IMMEDIATE->value),
                 TextInput::make('stock')->label('Estoque')->integer()->minValue(0),

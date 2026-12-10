@@ -20,7 +20,7 @@
                     <p class="product-detail-summary">{{ $product->short_description }}</p>
                 @endif
 
-                <livewire:store.product-purchase :product-id="$product->id" :quote-url="$quoteUrl" :variant-quote-urls="$variantQuoteUrls" />
+                <livewire:store.product-purchase :product-id="$product->id" :quote-url="$quoteUrl" :variant-quote-urls="$variantQuoteUrls" :size-guide="$product->size_guide" />
 
                 <dl class="product-detail-meta">
                     @if($product->sku)<div><dt>SKU:</dt><dd>{{ $product->sku }}</dd></div>@endif

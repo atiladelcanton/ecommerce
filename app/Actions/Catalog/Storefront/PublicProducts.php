@@ -12,11 +12,17 @@ final class PublicProducts
 {
     public function query(bool $gallery = false): Builder
     {
-        return Product::query()->active()->select([
+        $columns = [
             'id', 'category_id', 'name', 'slug', 'sku', 'short_description', 'description',
             'youtube_url', 'availability', 'stock', 'price', 'promotional_price', 'whatsapp_quote_enabled', 'created_at',
             'is_active', 'weight', 'height', 'width', 'length',
-        ])->withSum(['reservations as reserved_stock' => fn ($q) => $q->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())], 'quantity')->with(['variants' => fn ($q) => $q->withSum(['reservations as reserved_stock' => fn ($r) => $r->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())], 'quantity'), 'category:id,name,slug,is_active', 'images' => function (HasMany $query) use ($gallery): void {
+        ];
+        if ($gallery) {
+            $columns[] = 'size_guide';
+        }
+
+        return Product::query()->active()->select($columns)
+            ->withSum(['reservations as reserved_stock' => fn ($q) => $q->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())], 'quantity')->with(['variants' => fn ($q) => $q->withSum(['reservations as reserved_stock' => fn ($r) => $r->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())], 'quantity'), 'category:id,name,slug,is_active', 'images' => function (HasMany $query) use ($gallery): void {
             $query->select(['id', 'product_id', 'path', 'alt_text', 'is_primary', 'sort_order']);
             if (! $gallery) {
                 $query->limit(1);

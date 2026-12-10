@@ -23,6 +23,9 @@ final class ProductPurchase extends Component
     #[Locked]
     public array $variantQuoteUrls = [];
 
+    #[Locked]
+    public ?array $sizeGuide = null;
+
     public ?int $productVariantId = null;
 
     public array $selectedAttributes = [];

@@ -27,6 +27,7 @@ final class Product extends Model
         'sku',
         'short_description',
         'description',
+        'size_guide',
         'seo_title',
         'seo_description',
         'youtube_url',
@@ -55,6 +56,7 @@ final class Product extends Model
     {
         return [
             'availability' => ProductAvailability::class,
+            'size_guide' => 'array',
             'cost_price' => 'integer',
             'price' => 'integer',
             'promotional_price' => 'integer',

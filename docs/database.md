@@ -45,6 +45,7 @@ Implemented Catalog decisions:
 - `availability`: `immediate`, `on_demand`, `unavailable`, `coming_soon`. The existing VARCHAR column accommodates the new state; no migration is required.
 - `cost_price`, `price`, `promotional_price`: unsigned BIGINT, integer cents. These names follow the Catalog API; no `_cents` suffix in this module.
 - `weight`: decimal(12,3), kilograms; `height`, `width`, `length`: decimal(12,2), centimeters. Eloquent returns decimal strings.
+- `size_guide`: optional nullable JSON on `products`, edited as part of the product form. Shape: `basis` (`garment` or `body`), optional `instructions`, optional manufacturer-provided `tolerance_cm`, and `rows` of `size` plus named `measurements` (`label`, `value_cm`). Measurement values are stored as decimal strings in centimeters. This guide is separate from variant identity, SKU, price, package dimensions and stock.
 - Optional stock is a nonnegative integer; availability is explicitly managed, not inferred from stock.
 - Category indexes: unique slug, sort_order, (is_active, sort_order).
 - Product indexes: category_id FK, unique slug, unique nullable sku, availability, price, promotional_price, (is_active, availability), (is_featured, is_active).

@@ -90,6 +90,69 @@
         @endforeach
     @endif
 
+    @if(is_array($sizeGuide) && ! empty($sizeGuide['rows']))
+        @php
+            $sizeGuideRows = collect($sizeGuide['rows'])->filter(fn (mixed $row): bool => is_array($row))->values();
+            $sizeGuideColumns = $sizeGuideRows
+                ->flatMap(fn (array $row): array => collect($row['measurements'] ?? [])->filter(fn (mixed $measurement): bool => is_array($measurement) && filled($measurement['label'] ?? null))->pluck('label')->all())
+                ->map(fn (string $label): string => trim($label))
+                ->unique(fn (string $label): string => mb_strtolower($label))
+                ->values();
+            $formatCentimeters = static function (mixed $value): string {
+                $formatted = trim((string) $value);
+                if (str_contains($formatted, '.')) {
+                    $formatted = rtrim(rtrim($formatted, '0'), '.');
+                }
+
+                return str_replace('.', ',', $formatted);
+            };
+        @endphp
+        @if($sizeGuideRows->isNotEmpty() && $sizeGuideColumns->isNotEmpty())
+            <details class="product-size-guide">
+                <summary>Tabela de medidas</summary>
+                <div class="product-size-guide-content">
+                    <p class="product-size-guide-basis">{{ ($sizeGuide['basis'] ?? null) === 'body' ? 'Medidas corporais' : 'Medidas da peça' }}</p>
+                    @if(filled($sizeGuide['instructions'] ?? null))
+                        <p class="product-size-guide-instructions">{{ $sizeGuide['instructions'] }}</p>
+                    @endif
+                    @if(filled($sizeGuide['tolerance_cm'] ?? null))
+                        <p class="product-size-guide-tolerance">Tolerância informada: ±{{ $formatCentimeters($sizeGuide['tolerance_cm']) }} cm.</p>
+                    @endif
+                    <p class="product-size-guide-hint">As medidas estão em centímetros. Se necessário, deslize a tabela para consultar todas as colunas.</p>
+                    <div class="product-size-guide-table-wrap" role="region" aria-label="Tabela de medidas de {{ $product->name }}" tabindex="0">
+                        <table class="product-size-guide-table">
+                            <caption class="sr-only">{{ ($sizeGuide['basis'] ?? null) === 'body' ? 'Medidas corporais' : 'Medidas da peça' }} para {{ $product->name }}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Tamanho</th>
+                                    @foreach($sizeGuideColumns as $column)
+                                        <th scope="col">{{ $column }} (cm)</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($sizeGuideRows as $row)
+                                    @php
+                                        $rowMeasurements = collect($row['measurements'] ?? [])
+                                            ->filter(fn (mixed $measurement): bool => is_array($measurement) && filled($measurement['label'] ?? null))
+                                            ->keyBy(fn (array $measurement): string => mb_strtolower(trim((string) $measurement['label'])));
+                                    @endphp
+                                    <tr>
+                                        <th scope="row">{{ $row['size'] ?? '' }}</th>
+                                        @foreach($sizeGuideColumns as $column)
+                                            @php $measurement = $rowMeasurements->get(mb_strtolower($column)); @endphp
+                                            <td>{{ $measurement && filled($measurement['value_cm'] ?? null) ? $formatCentimeters($measurement['value_cm']).' cm' : '—' }}</td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+        @endif
+    @endif
+
     @error('productVariantId')<p class="mt-2 text-sm text-store-red" role="alert">{{ $message }}</p>@enderror
 
     @if($selectedVariant)

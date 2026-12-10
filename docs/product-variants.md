@@ -8,6 +8,8 @@ Na interface, a variação mostra primeiro apenas as características, disponibi
 
 `ResolveProductOfferAction` centraliza preço, promoção, SKU, características e medidas. Carrinho, cotação e snapshots de pedido usam a oferta selecionada. Vitrine e filtros usam o menor preço ativo disponível; a página e o link de WhatsApp acompanham a seleção. Pedidos guardam características e medidas contratadas e não mudam quando o catálogo é editado. Nenhum preço de custo é selecionado na consulta pública.
 
+O guia opcional de medidas do produto é um conteúdo informativo separado: ele não participa da combinação, oferta, SKU, preço, estoque ou dimensões de embalagem da variação. Consulte `docs/database.md` para o formato persistido e `resources/help/produtos.md` para o fluxo administrativo.
+
 ## Estoque físico e reservas
 
 Quantidades são inteiras (unidade, lata, pacote ou rolo fechado). Produtos simples usam o estoque geral. Variação com saldo próprio usa esse saldo; estoque da variação vazio compartilha o saldo geral, sem multiplicá-lo entre cores. Ambos vazios significam sem controle. Produtos sob encomenda não limitam a compra nem reservam/baixam estoque imediato.
