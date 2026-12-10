@@ -641,14 +641,6 @@ Nunca compartilhe **API Key do Asaas, Groq ou Client Secret do Melhor Envio**, s
 - [ ] Homologuei uma compra e confirmei que a comissão só passou a **prevista** depois do pagamento aprovado.
 - [ ] Conferi e aprovei a comissão, realizei o Pix fora do sistema e registrei o repasse com referência.
 - [ ] Testei cancelamentos e estornos para não aprovar repasses indevidos.
-
-## Conferência do pagamento de teste no localhost
-
-- [ ] O arquivo `.env` local contém `APP_ENV=local` e `PAYMENT_GATEWAY=fake`.
-- [ ] Executei `php artisan optimize:clear` após mudar o `.env`.
-- [ ] O checkout exibe **Pagamento de demonstração** e **Finalizar pedido de teste**.
-- [ ] Confirmei que o pedido simulado foi registrado e aprovado sem criar cobrança Asaas.
-- [ ] Para testar o Asaas Sandbox, usei URL HTTPS pública, credenciais de homologação e webhook configurado; **não confundi** esse teste com a simulação local.
 ARTICLE_CHECKLISTS_END,
             'clientes' => <<<'ARTICLE_CLIENTES_END'
 ## Consulta de clientes
@@ -1181,6 +1173,13 @@ Abra **[Configurações → Meios de Entrega](/admin/shipping-methods)**. O SABA
 7. Confira configurações operacionais e salve cada aba conforme as instruções do formulário.
 8. Ative a integração no card e faça cotações de teste com produtos/CEPs reais e embalagens válidas.
 
+### Como escolher o ponto de postagem
+
+1. Na aba **Unidades de postagem**, selecione a transportadora, informe UF e cidade (por exemplo, `SP` e `Campinas`) e clique em **Sincronizar unidades**. Se a busca não encontrar pontos, confira os filtros e o ambiente da conexão.
+2. No resumo, **Nenhuma unidade padrão** significa que ainda não há uma escolha salva. **Nenhuma unidade ativa sincronizada** indica que não há opções locais para selecionar; use **Buscar unidades** para preencher a transportadora no formulário.
+3. Clique em **Selecionar unidade** e escolha onde você realmente pretende levar os pacotes. A lista mostra o código ou nome com o endereço, quando o Melhor Envio o informa. Se aparecer só um código, confirme o local no Melhor Envio antes de selecionar.
+4. Clique em **Salvar transportadora**. Se o serviço não exigir um ponto específico, você pode deixar **Nenhuma**.
+
 ## Por que o checkout pode não oferecer entrega?
 
 - O produto não possui peso e medidas suficientes.
@@ -1368,24 +1367,6 @@ A integração operacional configurável do projeto é o **Asaas**, com **checko
 7. Salve e clique **Testar conexão salva**.
 8. Configure no Asaas a URL exibida pelo SABA e os eventos listados no quadro do formulário.
 9. Só então marque **Ativar Asaas no checkout**, salve e faça um teste ponta a ponta.
-
-## Como finalizar pedidos de teste no computador local
-
-Se você usa o e-commerce no endereço `http://localhost` (por exemplo, porta 8081), **não use o checkout real do Asaas** sem configurar antes um endereço HTTPS público. O Asaas exige retorno seguro e, para receber as notificações, seu sistema precisa estar acessível pela internet.
-
-**Para testar produtos, cupons, frete e pedidos sem cobrar ninguém:**
-
-1. No arquivo `.env` da sua instalação de desenvolvimento, confira `APP_ENV=local`.
-2. Configure `PAYMENT_GATEWAY=fake` (se a linha não existir, adicione-a).
-3. No terminal, execute `php artisan optimize:clear`.
-4. Reabra `/checkout`. A página deve mostrar **Pagamento de demonstração** e o botão **Finalizar pedido de teste**.
-5. Finalize uma compra fictícia. O e-commerce criará o pedido e **aprovará o pagamento de forma simulada**, sem chamar a API do Asaas. Confira no painel administrativo a situação do pedido.
-
-**Atenção:** o modo de demonstração atualiza pedidos, estoque e cupons **na base de dados desse ambiente**, mesmo sem dinheiro real. Use produtos e pedidos de teste e nunca execute testes na base de produção. O modo fake só é permitido em ambientes locais/de desenvolvimento ou na suíte de testes, não em produção.
-
-Mesmo que uma conta Asaas esteja marcada como ativa no administrativo, a opção `PAYMENT_GATEWAY=fake` tem prioridade **somente na instalação local**. Para realmente testar o **Asaas Sandbox**, mude para `PAYMENT_GATEWAY=asaas`, configure credenciais Sandbox, use uma URL pública HTTPS (com túnel ou homologação), limpe o cache e teste o webhook. O botão deixará de informar que é demonstração.
-
-**Se um pagamento anterior falhou:** depois de corrigir a configuração, tente finalizar o mesmo checkout novamente. Uma rejeição definitiva pode ser tentada novamente; uma criação de cobrança com resultado **inconclusivo** não pode ser repetida sem antes confirmar no Asaas que não existe cobrança remota.
 
 ## Eventos Asaas esperados pelo sistema
 
@@ -1624,8 +1605,6 @@ O painel é o centro de operação da sua loja: **Catálogo** organiza produtos,
 6. Em **Configurações → Meios de Entrega**, configure **Melhor Envio** e/ou **retirada na loja**. Use o Sandbox até validar o fluxo de frete.
 7. Em **Configurações → Meios de Pagamento**, conecte e teste a conta **Asaas**. Teste em Sandbox antes de habilitar cobranças reais.
 8. Faça uma compra completa de teste: produto → carrinho → endereço → frete → checkout → recebimento de pagamento → preparação → envio/retirada → entrega.
-   - No computador local, use `APP_ENV=local` e `PAYMENT_GATEWAY=fake` no `.env`, execute `php artisan optimize:clear` e confira **Finalizar pedido de teste**. Esse teste não utiliza o Asaas, mas atualiza estoque e pedidos locais.
-   - Para testar o Asaas Sandbox de verdade, utilize uma URL pública **HTTPS** e configure os webhooks. Veja o tutorial **Pagamentos**.
 9. Confira na loja pública as páginas de produto, carrinho, contato e seus dados comerciais.
 
 ### Onde encontro cada coisa?
@@ -1753,6 +1732,19 @@ O erro 403 é uma **negação de acesso**, não um erro da logo. No sistema atua
 3. Execute `php artisan loja:diagnosticar` nas duas pastas. Verifique se o grupo Administrador existe e se há contas sem grupo.
 4. Se o usuário estiver sem grupo, somente o responsável técnico deve restaurar o grupo correto da conta legítima, depois de conferir o banco. Não desligue a proteção do Filament para contornar o erro.
 5. **Não execute `migrate:fresh` nem `key:generate` como tentativa de correção**: podem causar perda de dados ou invalidar credenciais criptografadas.
+
+### Como o responsável técnico atualiza uma loja sem apagar os dados de outra?
+
+Para quem mantém várias instalações deste e-commerce, existe o comando seguro `php artisan project:clone`. Ele substitui a cópia manual de uma pasta inteira com `cp -R`, que pode sobrescrever logos, arquivos e sessões de outra empresa.
+
+1. O responsável técnico entra **na pasta que contém a versão atualizada** do e-commerce.
+2. Para conferir o que mudaria, usa `php artisan project:clone ../pasta-da-outra-loja/ --dry-run`.
+3. Para aplicar, executa `php artisan project:clone ../pasta-da-outra-loja/`.
+4. O comando mantém o `.env`, as imagens enviadas, os backups, a pasta de dependências e o banco da outra loja. Se encontrar um link antigo em `public/storage`, corrige o link para apontar para os uploads **daquela própria instalação**, sem excluir imagens.
+5. O comando cria backup dos arquivos de código substituídos e tenta limpar o cache da loja atualizada.
+6. Se houver migrations ou dependências diferentes, o responsável técnico recebe um aviso para aplicar os passos necessários no **destino**. Isso não é feito automaticamente, pois exige revisão e backup do banco.
+
+**Atenção:** este procedimento é para quem administra o **servidor**; o lojista não precisa rodar comandos para usar o catálogo, o checkout ou o painel. Uma loja nova ainda precisa ter `.env`, banco, domínio e configurações próprios. Nunca copie chaves de pagamento ou a chave de aplicação de outro cliente. Consulte o arquivo `CLONAR-LOJAS-LEIA-ME.md` entregue com o projeto para todos os cuidados.
 ARTICLE_PROBLEMAS_END,
             'produtos' => <<<'ARTICLE_PRODUTOS_END'
 ## Como cadastrar um produto na loja
@@ -1928,6 +1920,7 @@ Na seção **Disponibilidade**:
 - **Disponibilidade imediata:** produto para venda com entrega conforme estoque e frete.
 - **Sob encomenda:** vendido sob essa condição; confirme os prazos e a forma de atendimento com o cliente.
 - **Indisponível:** não permite comprar enquanto estiver nessa condição.
+- **Em breve:** mantém o produto ativo, público e acessível pela página, mas não permite compra. A loja mostra “Lançamento em breve”, mantém preço e variações informativas visíveis e não cria estoque nem reserva. A seleção de variação não é necessária para consultar a página; cotação pelo WhatsApp também fica oculta enquanto estiver Em breve. Para abrir a venda, edite a disponibilidade para **Disponibilidade imediata** ou **Sob encomenda** somente quando o produto puder ser comercializado.
 - **Estoque:** quantidade geral do produto. Se não houver controle de saldo, o campo pode ficar vazio; isso não é o mesmo que informar zero.
 
 **Se você usa variações:** o estoque geral pode ser compartilhado pelas combinações cujo campo Estoque esteja vazio. Não confunda estoque geral com estoque individual de cada combinação.

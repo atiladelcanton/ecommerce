@@ -21,6 +21,13 @@ Abra **[Configurações → Meios de Entrega](/admin/shipping-methods)**. O SABA
 7. Confira configurações operacionais e salve cada aba conforme as instruções do formulário.
 8. Ative a integração no card e faça cotações de teste com produtos/CEPs reais e embalagens válidas.
 
+### Como escolher o ponto de postagem
+
+1. Na aba **Unidades de postagem**, selecione a transportadora, informe UF e cidade (por exemplo, `SP` e `Campinas`) e clique em **Sincronizar unidades**. Se a busca não encontrar pontos, confira os filtros e o ambiente da conexão.
+2. No resumo, **Nenhuma unidade padrão** significa que ainda não há uma escolha salva. **Nenhuma unidade ativa sincronizada** indica que não há opções locais para selecionar; use **Buscar unidades** para preencher a transportadora no formulário.
+3. Clique em **Selecionar unidade** e escolha onde você realmente pretende levar os pacotes. A lista mostra o código ou nome com o endereço, quando o Melhor Envio o informa. Se aparecer só um código, confirme o local no Melhor Envio antes de selecionar.
+4. Clique em **Salvar transportadora**. Se o serviço não exigir um ponto específico, você pode deixar **Nenhuma**.
+
 ## Por que o checkout pode não oferecer entrega?
 
 - O produto não possui peso e medidas suficientes.

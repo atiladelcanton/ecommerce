@@ -128,11 +128,26 @@ final class ShippingConfigurationTest extends TestCase
             ->set('carrierData.'.$carrier->id.'.automatic', [])
             ->call('updateCarrierAgencies', $carrier->id)->assertSet('tab', 'agencies')
             ->set('connectionData.client_id', '')->set('agencyData.company', 901)->set('agencyData.state', 'sp')
-            ->call('syncAgencies')->assertHasNoErrors()
-            ->call('editCarrier', $carrier->id)->assertSet('carrierData.'.$carrier->id.'.automatic', []);
+            ->call('syncAgencies')->assertHasNoErrors()->assertNotified('1 unidade sincronizada')
+            ->assertSee('Nenhuma unidade padrão')->assertSee('1 unidade ativa sincronizada')
+            ->call('editCarrier', $carrier->id)->assertSet('carrierData.'.$carrier->id.'.automatic', [])
+            ->assertSee('Rua da unidade');
         $agency = ShippingAgency::query()->sole();
         $component->set('carrierData.'.$carrier->id.'.agency_id', $agency->id)->call('saveCarrier')->assertHasNoErrors();
         $this->assertSame($agency->id, $carrier->fresh()->default_shipping_agency_id);
+        $component->call('selectTab', 'agencies')->assertSee('Padrão: Unidade compartilhada · Rua da unidade, 10');
+    }
+
+    public function test_empty_agency_sync_is_distinguished_from_a_missing_default(): void
+    {
+        $carrier = $this->carrier();
+        $this->admin();
+        Http::fake(['*/shipment/agencies*' => Http::response([])]);
+
+        Livewire::test(MelhorEnvioConfiguration::class)->call('updateCarrierAgencies', $carrier->id)
+            ->assertSet('agencyData.company', $carrier->external_id)
+            ->assertSee('Nenhuma unidade padrão')->assertSee('Nenhuma unidade ativa sincronizada')->assertSee('Buscar unidades')
+            ->call('syncAgencies')->assertHasNoErrors()->assertNotified('Nenhuma unidade encontrada para estes filtros');
     }
 
     public function test_validation_errors_are_inline_and_do_not_trigger_api_or_generic_failure(): void

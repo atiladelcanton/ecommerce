@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Catalog\Storefront;
 
+use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Settings\Models\StoreSetting;
 use App\Support\Storefront\Links;
@@ -21,7 +22,7 @@ final class GetProductDetailAction
         $quoteMessage = fn (?ProductVariant $variant = null): string => "Olá! Tenho interesse neste produto:\n\n{$product->name}"
             .($variant ? "\n{$variant->name}: {$variant->value}" : '')
             ."\n\n{$url}\n\nGostaria de mais informações e de uma cotação.";
-        $variantQuoteUrls = $product->whatsapp_quote_enabled
+        $variantQuoteUrls = $product->whatsapp_quote_enabled && $product->availability !== ProductAvailability::COMING_SOON
             ? $product->variants->where('is_active', true)->mapWithKeys(fn (ProductVariant $variant): array => [
                 $variant->id => Links::whatsapp($settings?->whatsapp, $quoteMessage($variant)),
             ])->filter()->all()
@@ -31,7 +32,7 @@ final class GetProductDetailAction
             'product' => $product,
             'related' => $this->products->query()->where('category_id', $product->category_id)->whereKeyNot($product->id)->latest()->limit(4)->get(),
             'youtubeEmbed' => Links::youtube($product->youtube_url),
-            'quoteUrl' => $product->whatsapp_quote_enabled && $product->variants->where('is_active', true)->isEmpty()
+            'quoteUrl' => $product->whatsapp_quote_enabled && $product->availability !== ProductAvailability::COMING_SOON && $product->variants->where('is_active', true)->isEmpty()
                 ? Links::whatsapp($settings?->whatsapp, $quoteMessage()) : null,
             'variantQuoteUrls' => $variantQuoteUrls,
             'structuredData' => ProductMetadata::make($product, $url),

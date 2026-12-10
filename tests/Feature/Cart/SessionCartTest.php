@@ -220,6 +220,37 @@ final class SessionCartTest extends TestCase
         app(AddCartItemAction::class)->execute($product->id);
     }
 
+    public function test_coming_soon_product_cannot_be_added_even_when_it_has_variants(): void
+    {
+        $product = Product::factory()->create(['availability' => ProductAvailability::COMING_SOON]);
+        $variant = $product->variants()->create(['name' => 'Cor', 'value' => 'Preto']);
+
+        try {
+            app(AddCartItemAction::class)->execute($product->id, $variant->id);
+            $this->fail('Produto Em breve não pode entrar no carrinho.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('Lançamento em breve', $exception->errors()['product'][0]);
+        }
+
+        $this->assertNull(session(SessionCart::SESSION_KEY));
+    }
+
+    public function test_product_changed_to_coming_soon_stays_visible_in_cart_with_reason_but_is_not_counted(): void
+    {
+        $product = Product::factory()->create();
+        app(AddCartItemAction::class)->execute($product->id);
+        $product->update(['availability' => ProductAvailability::COMING_SOON]);
+
+        $cart = app(GetCartAction::class)->execute();
+        $line = $cart['items'][$product->id.':none'];
+
+        $this->assertTrue($line['blocked']);
+        $this->assertStringContainsString('Lançamento em breve', $line['blockedReason']);
+        $this->assertSame(0, $cart['count']);
+        $this->assertSame(0, $cart['subtotal']);
+        $this->assertArrayHasKey($product->id.':none', session(SessionCart::SESSION_KEY));
+    }
+
     public function test_inactive_products_cannot_be_added(): void
     {
         $product = Product::factory()->create(['is_active' => false]);

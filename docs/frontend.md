@@ -29,7 +29,7 @@ Hero-to-category spacing is 56px; subsequent sections use 64px, with 72px before
 - availability
 - regular price
 - promotional price presentation when valid
-- Add to cart
+- Add to cart for purchasable products; `coming_soon` products show “Lançamento em breve” without a purchase or WhatsApp quote action
 - Quote on WhatsApp
 - formatted description, sanitized through `ProductDescription` using a restricted HTML allowlist; legacy plain text retains line breaks
 - optional YouTube demonstration area

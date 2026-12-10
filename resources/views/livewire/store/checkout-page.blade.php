@@ -134,9 +134,13 @@
                         <li wire:key="checkout-item-{{ $key }}" class="flex justify-between gap-4 text-sm">
                             <div class="min-w-0"><p class="font-semibold wrap-anywhere">{{ $line['product']->name }}</p>
                                 @if($line['variant'])<p class="mt-1 text-xs text-store-muted">{{ $line['variant']->name }}: {{ $line['variant']->value }}</p>@endif
-                                <p class="mt-1 text-xs text-store-muted">{{ $line['item']->quantity }} × {{ \App\Support\BrazilianMoney::display($line['unitPrice']) }}</p>
+                                @if($line['blocked'] ?? false)
+                                    <p class="mt-1 text-xs text-store-red">{{ $line['blockedReason'] }}</p>
+                                @else
+                                    <p class="mt-1 text-xs text-store-muted">{{ $line['item']->quantity }} × {{ \App\Support\BrazilianMoney::display($line['unitPrice']) }}</p>
+                                @endif
                             </div>
-                            <span class="shrink-0">{{ \App\Support\BrazilianMoney::display($line['subtotal']) }}</span>
+                            <span class="shrink-0">{{ ($line['blocked'] ?? false) ? '—' : \App\Support\BrazilianMoney::display($line['subtotal']) }}</span>
                         </li>
                     @endforeach
                 </ul>

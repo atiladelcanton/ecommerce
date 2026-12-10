@@ -27,8 +27,8 @@ final class GetProductPurchaseDataAction
             $remaining = $poolKey !== null
                 ? ($availableByPool[$poolKey] ??= $inventory->available($pool))
                 : null;
-            $availableById[$variant->id] = $product->availability !== ProductAvailability::UNAVAILABLE
-                && ($remaining === null || $remaining > 0);
+            $availableById[$variant->id] = $product->availability === ProductAvailability::COMING_SOON
+                || ($product->availability->isPurchasable() && ($remaining === null || $remaining > 0));
         }
 
         $names = [];
@@ -116,7 +116,7 @@ final class GetProductPurchaseDataAction
             ];
         })->sortBy(fn (array $choice): int => $choice['available'] ? 0 : 1)->values()->all();
 
-        $canPurchase = $product->availability !== ProductAvailability::UNAVAILABLE
+        $canPurchase = $product->availability->isPurchasable()
             && ($variants->isEmpty() || $selected !== null)
             && ($available === null || $available > 0);
 

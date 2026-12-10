@@ -9,6 +9,7 @@ use App\Actions\Shipping\DisconnectShippingIntegrationAction;
 use App\Actions\Shipping\SyncMelhorEnvioCatalogAction;
 use App\Actions\Shipping\TestMelhorEnvioConnectionAction;
 use App\Actions\Shipping\UpdateShippingIntegrationAction;
+use App\Domain\Shipping\Models\ShippingAgency;
 use App\Domain\Shipping\Models\ShippingCarrier;
 use App\Domain\Shipping\Models\ShippingIntegration;
 use App\Filament\Pages\ShippingMethods;
@@ -123,7 +124,8 @@ final class MelhorEnvioConfiguration extends Component implements HasSchemas
                 CheckboxList::make('automatic')->label('Compra automática de etiqueta')->options($carrier->services->where('is_available', true)->filter(fn ($service) => ($service->metadata['supports_purchase'] ?? true) !== false)->pluck('name', 'id')->all())
                     ->helperText('Habilite apenas serviços homologados para compra comercial via API. Os demais usam preparação manual.'),
                 Select::make('agency_id')->label('Unidade de postagem padrão')->placeholder('Nenhuma')->searchable()
-                    ->options($carrier->agencies()->where('is_active', true)->where('shipping_integration_id', $carrier->shipping_integration_id)->where('environment', $carrier->environment)->orderBy('name')->pluck('name', 'shipping_agencies.id')->all()),
+                    ->options($carrier->agencies()->where('is_active', true)->where('shipping_integration_id', $carrier->shipping_integration_id)->where('environment', $carrier->environment)->orderBy('name')->get()->mapWithKeys(fn (ShippingAgency $agency) => [$agency->id => $agency->postingLabel()])->all())
+                    ->helperText('Escolha o ponto onde você leva os pacotes. Se não houver opções, use Atualizar unidades para buscar por UF e cidade.'),
             ]),
         ] : []);
     }
@@ -206,7 +208,14 @@ final class MelhorEnvioConfiguration extends Component implements HasSchemas
     {
         $this->assertCurrentEnvironment();
         $data = $this->agencyForm->getState();
-        $this->runOperation(fn () => app(SyncMelhorEnvioCatalogAction::class)->agencies($data), 'Unidades atualizadas', 'Não foi possível atualizar as unidades do Melhor Envio. Verifique a conexão e tente novamente.', 'agencyData');
+        $this->runOperation(function () use ($data): void {
+            $count = app(SyncMelhorEnvioCatalogAction::class)->agencies($data);
+            if ($count === 0) {
+                Notification::make()->warning()->title('Nenhuma unidade encontrada para estes filtros')->send();
+            } else {
+                $this->saved($count === 1 ? '1 unidade sincronizada' : "$count unidades sincronizadas");
+            }
+        }, null, 'Não foi possível atualizar as unidades do Melhor Envio. Verifique a conexão e tente novamente.', 'agencyData');
         $this->cacheSchema('carrierForm', null);
     }
 
@@ -247,14 +256,20 @@ final class MelhorEnvioConfiguration extends Component implements HasSchemas
             'environmentLabel' => $this->environment === 'production' ? 'Produção' : 'Sandbox',
             'callback' => app(MelhorEnvioClient::class)->callbackUrl(),
             'webhook' => route('webhooks.shipping.melhor-envio'),
-            'carriers' => $this->carriers(),
+            'carriers' => $this->carriers($this->tab === 'agencies'),
         ]);
     }
 
-    private function carriers(): Collection
+    private function carriers(bool $withAgencyCount = false): Collection
     {
-        return ShippingCarrier::query()->with(['services', 'defaultAgency'])->where('shipping_integration_id', $this->integration()?->id)
-            ->where('environment', $this->environment)->orderBy('name')->get();
+        $integrationId = $this->integration()?->id;
+
+        return ShippingCarrier::query()->with(['services', 'defaultAgency'])->where('shipping_integration_id', $integrationId)
+            ->where('environment', $this->environment)
+            ->when($withAgencyCount, fn ($query) => $query->withCount(['agencies' => fn ($agencies) => $agencies
+                ->where('shipping_agencies.is_active', true)->where('shipping_agencies.shipping_integration_id', $integrationId)
+                ->where('shipping_agencies.environment', $this->environment)]))
+            ->orderBy('name')->get();
     }
 
     private function carrier(int $id): ShippingCarrier
@@ -296,12 +311,14 @@ final class MelhorEnvioConfiguration extends Component implements HasSchemas
         throw ValidationException::withMessages($errors);
     }
 
-    private function runOperation(callable $operation, string $success, string $failure, string $validationPath = ''): void
+    private function runOperation(callable $operation, ?string $success, string $failure, string $validationPath = ''): void
     {
         $this->resetValidation();
         try {
             $operation();
-            $this->saved($success);
+            if ($success !== null) {
+                $this->saved($success);
+            }
         } catch (ValidationException $exception) {
             $this->validationErrors($exception, $validationPath);
         } catch (Throwable $exception) {

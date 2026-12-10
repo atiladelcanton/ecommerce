@@ -6,6 +6,7 @@ namespace App\Actions\Cart;
 
 use App\Actions\Catalog\ResolveProductOfferAction;
 use App\Domain\Cart\CartItem;
+use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Services\InventoryAvailability;
 use App\Infrastructure\Cart\SessionCart;
 use Illuminate\Validation\ValidationException;
@@ -45,7 +46,13 @@ final class GetCartAction
                     continue;
                 }
                 $variant = $this->validateProduct->execute($product, $item->productVariantId);
-            } catch (ValidationException) {
+            } catch (ValidationException $exception) {
+                if ($product?->availability === ProductAvailability::COMING_SOON) {
+                    $variant = $product->variants->firstWhere('id', $item->productVariantId);
+                    $offer = app(ResolveProductOfferAction::class)->execute($product, $variant);
+                    $items[$key] = ['item' => $item, 'product' => $product, 'variant' => $variant, 'unitPrice' => $offer->pricing->finalPrice(), 'subtotal' => 0, 'offer' => $offer, 'blocked' => true, 'blockedReason' => $exception->validator->errors()->first()];
+                }
+
                 continue;
             }
 

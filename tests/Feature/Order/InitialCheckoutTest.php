@@ -277,6 +277,42 @@ final class InitialCheckoutTest extends TestCase
         }
     }
 
+    public function test_coming_soon_cart_item_blocks_checkout_without_order_or_reservation(): void
+    {
+        $product = Product::factory()->create(['stock' => 8]);
+        app(AddCartItemAction::class)->execute($product->id);
+        $product->update(['availability' => 'coming_soon']);
+        $before = session(SessionCart::SESSION_KEY);
+        $summary = app(GetCheckoutSummaryAction::class)->execute('13000000');
+        $this->assertStringContainsString('Lançamento em breve', $summary['totalError']);
+        $this->assertFalse($summary['canRequestShippingQuote']);
+
+        try {
+            $this->create();
+            $this->fail('Produto Em breve deveria impedir a criação do pedido.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('Lançamento em breve', $exception->errors()['cart'][0]);
+        }
+
+        $this->assertSame($before, session(SessionCart::SESSION_KEY));
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('inventory_reservations', 0);
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_changing_catalog_availability_does_not_rewrite_an_existing_order_snapshot(): void
+    {
+        $product = Product::factory()->create(['name' => 'Produto histórico', 'price' => 12500]);
+        app(AddCartItemAction::class)->execute($product->id);
+        $order = $this->create();
+
+        $product->update(['availability' => 'coming_soon', 'name' => 'Novo nome', 'price' => 15000]);
+
+        $this->assertSame('Produto histórico', $order->items()->sole()->product_name);
+        $this->assertSame(12500, $order->items()->sole()->unit_price);
+        $this->assertSame(12500, $order->fresh()->subtotal_cents);
+    }
+
     public function test_payment_failure_rolls_back_all_order_records_and_preserves_cart_for_retry(): void
     {
         app(AddCartItemAction::class)->execute(Product::factory()->create()->id);

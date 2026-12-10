@@ -27,7 +27,7 @@ Planned fields:
 - product images
 - primary image marker/order
 - optional YouTube URL
-- availability enum: immediate / on_demand / unavailable
+- availability enum: immediate / on_demand / unavailable / coming_soon. `coming_soon` remains publicly visible but is not purchasable, cannot enter a new order, and does not create inventory reservations.
 - cost price
 - selling price
 - promotional price (nullable)
@@ -104,7 +104,7 @@ Guest users can create and modify a cart before registration/login.
 
 The public cart is stored in the Laravel session under `store.cart.items`. Each line stores only `product_id`, nullable `product_variant_id` and `quantity`. Identical product/variant pairs accumulate quantity; distinct colors stay on separate lines. Quantity must be an integer from 1 to 999. Decreasing at 1 is disabled; removing an item is a separate explicit action. Clearing the cart requires a UI confirmation.
 
-Products with any registered Cor variant require a selected active color belonging to that product, even if all colors are currently inactive. Inactive or unavailable products cannot be added; made-to-order products can. Stock reservation and stock limits are outside this slice.
+Products with any registered variant require a selected active combination belonging to that product when they can be purchased. Inactive or unavailable products cannot be added; made-to-order products can. `coming_soon` products stay public but cannot enter the cart or a new order. Stock reservation and stock limits are outside this slice.
 
 Names, images, colors and current effective prices come from the catalog. Subtotals use integer cents and current promotional pricing. The badge counts total units, rather than distinct lines. Deleted, inactive, unavailable or invalid-variant lines are removed when reading the cart. The cart does not snapshot or persist an order. Shipping is displayed as “Calculado no checkout”; the checkout button links to `/checkout`.
 

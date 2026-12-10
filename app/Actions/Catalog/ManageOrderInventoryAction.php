@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Catalog;
 
-use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\InventoryReservation;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
@@ -32,7 +31,7 @@ final class ManageOrderInventoryAction
                 }
                 $product = $products->get($item->product_id);
                 $variant = $variants->get($item->product_variant_id);
-                if (! $product || ! $product->is_active || $product->availability === ProductAvailability::UNAVAILABLE || ($item->product_variant_id && (! $variant || ! $variant->is_active))) {
+                if (! $product || ! $product->is_active || ! $product->availability->isPurchasable() || ($item->product_variant_id && (! $variant || ! $variant->is_active))) {
                     throw ValidationException::withMessages(['cart' => 'Um dos itens não está mais disponível. Revise seu carrinho.']);
                 }
                 $this->availability->assertQuantity($product, $variant, $item->quantity);
@@ -96,7 +95,6 @@ final class ManageOrderInventoryAction
             }
         }, 3);
     }
-
 
     /** Keep the already verified stock reserved while a remote checkout is awaiting its webhook. */
     public function holdForPayment(Order $order): void

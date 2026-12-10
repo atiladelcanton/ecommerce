@@ -113,6 +113,13 @@ final class CatalogTest extends TestCase
         $this->assertSame('Disponibilidade imediata', ProductAvailability::IMMEDIATE->label());
         $this->assertSame('Sob encomenda', ProductAvailability::ON_DEMAND->label());
         $this->assertSame('Indisponível', ProductAvailability::UNAVAILABLE->label());
+        $this->assertSame('Em breve', ProductAvailability::COMING_SOON->label());
+        $comingSoon = Product::factory()->create(['availability' => ProductAvailability::COMING_SOON]);
+        $this->assertSame(ProductAvailability::COMING_SOON, $comingSoon->fresh()->availability);
+        $this->assertFalse($comingSoon->availability->isPurchasable());
+        $this->assertTrue(ProductAvailability::IMMEDIATE->isPurchasable());
+        $this->assertTrue(ProductAvailability::ON_DEMAND->isPurchasable());
+        $this->assertFalse(ProductAvailability::UNAVAILABLE->isPurchasable());
     }
 
     public function test_product_update_preserves_slug_and_updates_flags(): void

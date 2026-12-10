@@ -42,7 +42,7 @@ Implemented Catalog decisions:
 - `category_id` is required; deleting a category with products is restricted (no product cascade).
 - Deleting a product cascades its image records.
 - Slugs and non-null product SKUs are unique. Name changes preserve existing slugs.
-- `availability`: `immediate`, `on_demand`, `unavailable`.
+- `availability`: `immediate`, `on_demand`, `unavailable`, `coming_soon`. The existing VARCHAR column accommodates the new state; no migration is required.
 - `cost_price`, `price`, `promotional_price`: unsigned BIGINT, integer cents. These names follow the Catalog API; no `_cents` suffix in this module.
 - `weight`: decimal(12,3), kilograms; `height`, `width`, `length`: decimal(12,2), centimeters. Eloquent returns decimal strings.
 - Optional stock is a nonnegative integer; availability is explicitly managed, not inferred from stock.

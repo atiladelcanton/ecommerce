@@ -94,3 +94,16 @@ O erro 403 é uma **negação de acesso**, não um erro da logo. No sistema atua
 3. Execute `php artisan loja:diagnosticar` nas duas pastas. Verifique se o grupo Administrador existe e se há contas sem grupo.
 4. Se o usuário estiver sem grupo, somente o responsável técnico deve restaurar o grupo correto da conta legítima, depois de conferir o banco. Não desligue a proteção do Filament para contornar o erro.
 5. **Não execute `migrate:fresh` nem `key:generate` como tentativa de correção**: podem causar perda de dados ou invalidar credenciais criptografadas.
+
+### Como o responsável técnico atualiza uma loja sem apagar os dados de outra?
+
+Para quem mantém várias instalações deste e-commerce, existe o comando seguro `php artisan project:clone`. Ele substitui a cópia manual de uma pasta inteira com `cp -R`, que pode sobrescrever logos, arquivos e sessões de outra empresa.
+
+1. O responsável técnico entra **na pasta que contém a versão atualizada** do e-commerce.
+2. Para conferir o que mudaria, usa `php artisan project:clone ../pasta-da-outra-loja/ --dry-run`.
+3. Para aplicar, executa `php artisan project:clone ../pasta-da-outra-loja/`.
+4. O comando mantém o `.env`, as imagens enviadas, os backups, a pasta de dependências e o banco da outra loja. Se encontrar um link antigo em `public/storage`, corrige o link para apontar para os uploads **daquela própria instalação**, sem excluir imagens.
+5. O comando cria backup dos arquivos de código substituídos e tenta limpar o cache da loja atualizada.
+6. Se houver migrations ou dependências diferentes, o responsável técnico recebe um aviso para aplicar os passos necessários no **destino**. Isso não é feito automaticamente, pois exige revisão e backup do banco.
+
+**Atenção:** este procedimento é para quem administra o **servidor**; o lojista não precisa rodar comandos para usar o catálogo, o checkout ou o painel. Uma loja nova ainda precisa ter `.env`, banco, domínio e configurações próprios. Nunca copie chaves de pagamento ou a chave de aplicação de outro cliente. Consulte o arquivo `CLONAR-LOJAS-LEIA-ME.md` entregue com o projeto para todos os cuidados.

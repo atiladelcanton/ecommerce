@@ -13,6 +13,10 @@ final class ValidateCartProduct
 {
     public function execute(Product $product, ?int $variantId): ?ProductVariant
     {
+        if ($product->availability === ProductAvailability::COMING_SOON) {
+            throw ValidationException::withMessages(['product' => 'Lançamento em breve. Este produto ainda não está disponível para compra.']);
+        }
+
         if (! $product->is_active || $product->availability === ProductAvailability::UNAVAILABLE) {
             throw ValidationException::withMessages(['product' => 'Este produto não está disponível para compra.']);
         }

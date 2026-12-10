@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Order;
 
 use App\Actions\Catalog\ManageOrderInventoryAction;
-use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Order\Enums\OrderStatus;
@@ -46,7 +45,7 @@ final class ConfirmQuotedOrderAction
             foreach ($items as $item) {
                 $product = $products->get($item->product_id);
                 $variant = $variants->get($item->product_variant_id);
-                if (! $product || ! $product->is_active || $product->availability === ProductAvailability::UNAVAILABLE || ($item->product_variant_id === null && $product->variants()->where('is_active', true)->exists()) || ($item->variant_value !== null && (! $variant || ! $variant->is_active || $variant->characteristics() != $item->variant_attributes_snapshot))) {
+                if (! $product || ! $product->is_active || ! $product->availability->isPurchasable() || ($item->product_variant_id === null && $product->variants()->where('is_active', true)->exists()) || ($item->variant_value !== null && (! $variant || ! $variant->is_active || $variant->characteristics() != $item->variant_attributes_snapshot))) {
                     throw ValidationException::withMessages(['stock' => 'Um dos itens não está mais disponível nessa configuração. Entre em contato com a loja.']);
                 }
             }
@@ -55,6 +54,7 @@ final class ConfirmQuotedOrderAction
             $order->latestShippingQuote()->firstOrFail()->update(['accepted_at' => now()]);
 
             $order->statusHistories()->create(['from_status' => $order->status, 'to_status' => $order->status, 'description' => 'Cliente aceitou a cotação de frete (revisão '.$revision.').']);
+
             return $order;
         }, 3);
 

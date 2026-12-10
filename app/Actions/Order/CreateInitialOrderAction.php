@@ -7,11 +7,10 @@ namespace App\Actions\Order;
 use App\Actions\Cart\ClearCartAction;
 use App\Actions\Cart\GetCartAction;
 use App\Actions\Catalog\ManageOrderInventoryAction;
+use App\Actions\Coupon\ManageCouponUsageAction;
+use App\Actions\Coupon\QuoteCouponAction;
 use App\Actions\Customer\LinkGuestOrdersToCustomerAction;
 use App\Actions\Shipping\QuoteShippingAction;
-use App\Actions\Coupon\QuoteCouponAction;
-use App\Actions\Coupon\ManageCouponUsageAction;
-use App\Support\CheckoutCoupon;
 use App\Domain\Cart\CartItem;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
@@ -22,6 +21,7 @@ use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Shipping\Data\ShippingOption;
 use App\Domain\Shipping\Enums\ShippingPricingStatus;
 use App\Infrastructure\Cart\SessionCart;
+use App\Support\CheckoutCoupon;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Session\Session;
@@ -84,6 +84,10 @@ final class CreateInitialOrderAction
                     Product::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get(['id']);
                     ProductVariant::query()->whereIn('product_id', $ids)->orderBy('id')->lockForUpdate()->get(['id']);
                     $cart = $this->cart->summarize($stored, validateStock: true);
+                    $blocked = collect($cart['items'])->first(fn (array $line): bool => $line['blocked'] ?? false);
+                    if ($blocked) {
+                        throw ValidationException::withMessages(['cart' => $blocked['blockedReason']]);
+                    }
                     if (count($cart['items']) !== count($stored)) {
                         throw ValidationException::withMessages(['cart' => 'Alguns produtos não estão mais disponíveis. Revise seu carrinho.']);
                     }
@@ -159,6 +163,7 @@ final class CreateInitialOrderAction
                         // order transaction, including assisted-shipping requests.
                         app(ManageCouponUsageAction::class)->reserve($order, $coupon['coupon'], $discount);
                     }
+
                     return $order;
                 }, 3);
             });

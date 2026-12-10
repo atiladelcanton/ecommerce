@@ -6,7 +6,9 @@ namespace Tests\Feature\Store;
 
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductImage;
+use App\Domain\Settings\Models\StoreSetting;
 use App\Support\BrazilianMoney;
+use App\Support\Storefront\Template;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -70,5 +72,31 @@ final class ProductDetailPresentationTest extends TestCase
 
         $this->assertCount(4, $response->viewData('related'));
         $this->assertFalse($response->viewData('related')->contains('id', $product->id));
+    }
+
+    public function test_coming_soon_product_is_presented_without_purchase_or_variant_requirement_in_every_theme(): void
+    {
+        $product = Product::factory()->create([
+            'availability' => 'coming_soon', 'is_active' => true, 'is_featured' => true,
+            'whatsapp_quote_enabled' => true, 'short_description' => 'Descrição do lançamento', 'price' => 7990,
+        ]);
+        ProductImage::factory()->for($product)->create(['alt_text' => 'Imagem do lançamento', 'is_primary' => true]);
+        $product->variants()->create(['name' => 'Cor', 'value' => 'Preto', 'stock' => null]);
+        $product->variants()->create(['name' => 'Tamanho', 'value' => 'P', 'stock' => null]);
+
+        foreach ([1, 2, 3, 4, 5] as $theme) {
+            StoreSetting::query()->updateOrCreate(['id' => 1], ['store_name' => 'Loja teste', 'template_id' => $theme]);
+            Template::forgetCurrentRequest();
+            $this->get('/')->assertOk()->assertSee('Lançamento em breve');
+            $this->get(route('store.product', $product->slug))->assertOk()
+                ->assertSee('Lançamento em breve')
+                ->assertSee('Descrição do lançamento')
+                ->assertSee('Imagem do lançamento')
+                ->assertSee(BrazilianMoney::display(7990))
+                ->assertSee('Preto')->assertSee('P')
+                ->assertDontSee('Adicionar ao carrinho')
+                ->assertDontSee('Cotar pelo WhatsApp')
+                ->assertSee('OutOfStock');
+        }
     }
 }

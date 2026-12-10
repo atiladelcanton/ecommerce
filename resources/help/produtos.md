@@ -171,6 +171,7 @@ Na seção **Disponibilidade**:
 - **Disponibilidade imediata:** produto para venda com entrega conforme estoque e frete.
 - **Sob encomenda:** vendido sob essa condição; confirme os prazos e a forma de atendimento com o cliente.
 - **Indisponível:** não permite comprar enquanto estiver nessa condição.
+- **Em breve:** mantém o produto ativo, público e acessível pela página, mas não permite compra. A loja mostra “Lançamento em breve”, mantém preço e variações informativas visíveis e não cria estoque nem reserva. A seleção de variação não é necessária para consultar a página; cotação pelo WhatsApp também fica oculta enquanto estiver Em breve. Para abrir a venda, edite a disponibilidade para **Disponibilidade imediata** ou **Sob encomenda** somente quando o produto puder ser comercializado.
 - **Estoque:** quantidade geral do produto. Se não houver controle de saldo, o campo pode ficar vazio; isso não é o mesmo que informar zero.
 
 **Se você usa variações:** o estoque geral pode ser compartilhado pelas combinações cujo campo Estoque esteja vazio. Não confunda estoque geral com estoque individual de cada combinação.

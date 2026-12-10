@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Products;
 
 use App\Actions\Catalog\DeleteProductAction;
+use App\Domain\Access\AdminPermissions;
 use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\ValueObjects\ProductPricing;
@@ -15,28 +16,28 @@ use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\RelationManagers\ImagesRelationManager;
 use App\Filament\Support\CatalogForm;
 use App\Filament\Support\ProductVariationMatrix;
+use App\Filament\Support\RestrictsResourceByGroup;
 use App\Support\BrazilianMoney;
 use App\Support\Catalog\ProductDescription;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
-use Filament\Forms\Components\TagsInput;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Actions;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use App\Domain\Access\AdminPermissions;
-use App\Filament\Support\RestrictsResourceByGroup;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
@@ -47,10 +48,9 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use InvalidArgumentException;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Livewire\Component;
-use Filament\Schemas\Components\Utilities\Set;
 
 final class ProductResource extends Resource
 {
@@ -329,6 +329,7 @@ final class ProductResource extends Resource
                         ProductAvailability::IMMEDIATE => 'success',
                         ProductAvailability::ON_DEMAND => 'warning',
                         ProductAvailability::UNAVAILABLE => 'danger',
+                        ProductAvailability::COMING_SOON => 'info',
                     }),
                 TextColumn::make('price')->label('Preço')->formatStateUsing(fn (int $state): string => BrazilianMoney::display($state))->sortable(),
                 TextColumn::make('promotional_price')->label('Preço promocional')->placeholder('—')->badge()->color('success')

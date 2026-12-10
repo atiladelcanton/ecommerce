@@ -1,0 +1,28 @@
+[2026-12-09 16:10:34] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/agencies","status":503} 
+[2026-12-09 16:10:34] testing.WARNING: Shipping administration operation failed {"provider":"melhor_envio","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingProviderFailed"} 
+[2026-12-09 16:11:21] testing.WARNING: Automatic shipment status check failed. {"shipment_id":1,"order_id":1,"exception_type":"Illuminate\\Validation\\ValidationException","source":"vendor/laravel/framework/src/Illuminate/Validation/ValidationException.php","line":70} 
+[2026-12-09 16:11:22] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/agencies","status":503} 
+[2026-12-09 16:11:22] testing.WARNING: Shipping administration operation failed {"provider":"melhor_envio","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingProviderFailed"} 
+[2026-12-09 16:11:23] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/calculate","status":503} 
+[2026-12-09 16:11:23] testing.WARNING: Shipping service quote failed {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/calculate","service_id":"902","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingProviderFailed"} 
+[2026-12-09 16:11:23] testing.WARNING: Shipping quote provider failed. {"provider":"melhor_envio","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingQuoteUnavailable","reason":"provider_unavailable"} 
+[2026-12-09 16:11:23] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/calculate","status":503} 
+[2026-12-09 16:11:23] testing.WARNING: Shipping service quote failed {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/calculate","service_id":"902","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingProviderFailed"} 
+[2026-12-09 16:11:23] testing.WARNING: Shipping quote provider failed. {"provider":"melhor_envio","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingQuoteUnavailable","reason":"provider_unavailable"} 
+[2026-12-09 16:11:23] testing.WARNING: Shipping quote provider failed. {"provider":"melhor_envio","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingQuoteUnavailable","reason":"missing_measurements"} 
+[2026-12-09 16:11:24] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/cart","status":422,"provider_message":"A Nota fiscal informada é inválida."} 
+[2026-12-09 16:11:24] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/generate","status":422} 
+[2026-12-09 16:11:24] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/checkout","status":503} 
+[2026-12-09 16:11:24] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/print","status":400,"provider_message":"Impressão ainda indisponível"} 
+[2026-12-09 16:11:24] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/imprimir/pdf/external-1","status":404,"provider_message":"Arquivo indisponível neste serviço"} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/cart","status":503} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/cart","status":503} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/checkout","status":503} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/generate","status":422} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/services","status":503} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/calculate","status":503} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping service quote failed {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/calculate","service_id":"903","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingProviderFailed"} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/calculate","status":503} 
+[2026-12-09 16:11:25] testing.WARNING: Shipping service quote failed {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/calculate","service_id":"903","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingProviderFailed"} 
+[2026-12-09 16:12:02] testing.WARNING: Shipping request rejected {"provider":"melhor_envio","endpoint":"/api/v2/me/shipment/agencies","status":503} 
+[2026-12-09 16:12:02] testing.WARNING: Shipping administration operation failed {"provider":"melhor_envio","exception_type":"App\\Domain\\Shipping\\Exceptions\\ShippingProviderFailed"} 

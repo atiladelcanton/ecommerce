@@ -60,11 +60,20 @@
         {{ $this->agencyForm }}
         <x-filament::button wire:click="syncAgencies" :disabled="! $connected" wire:loading.attr="disabled">Sincronizar unidades</x-filament::button>
         <x-filament::section heading="Unidades padrão por transportadora">
+            <x-slot name="description">O total mostra os pontos ativos já sincronizados neste ambiente. Escolha um ponto padrão apenas se for útil para sua operação.</x-slot>
             <div class="divide-y divide-gray-100">
                 @forelse ($carriers as $carrier)
                     <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-                        <div><p class="text-sm font-medium text-gray-950">{{ $carrier->name }}</p><p class="text-sm text-gray-600">{{ $carrier->defaultAgency?->name ?? 'Nenhuma unidade padrão' }}</p></div>
-                        <x-filament::button color="gray" wire:click="editCarrier({{ $carrier->id }})">Selecionar unidade</x-filament::button>
+                        <div>
+                            <p class="text-sm font-medium text-gray-950">{{ $carrier->name }}</p>
+                            <p class="text-sm text-gray-600">{{ $carrier->defaultAgency ? 'Padrão: '.$carrier->defaultAgency->postingLabel() : 'Nenhuma unidade padrão' }}</p>
+                            <p class="text-sm text-gray-600">{{ trans_choice('{0} Nenhuma unidade ativa sincronizada|{1} 1 unidade ativa sincronizada|[2,*] :count unidades ativas sincronizadas', $carrier->agencies_count) }}</p>
+                        </div>
+                        @if ($carrier->agencies_count > 0 || $carrier->defaultAgency)
+                            <x-filament::button color="gray" wire:click="editCarrier({{ $carrier->id }})">Selecionar unidade</x-filament::button>
+                        @else
+                            <x-filament::button color="gray" wire:click="updateCarrierAgencies({{ $carrier->id }})">Buscar unidades</x-filament::button>
+                        @endif
                     </div>
                 @empty
                     <p class="text-sm text-gray-600">Sincronize as transportadoras primeiro.</p>

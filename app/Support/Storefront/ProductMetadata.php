@@ -20,7 +20,7 @@ final class ProductMetadata
             '@type' => 'Offer', 'url' => $url, 'priceCurrency' => 'BRL',
             'price' => intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT),
             'availability' => 'https://schema.org/'.match ($product->availability) {
-                ProductAvailability::IMMEDIATE => 'InStock', ProductAvailability::ON_DEMAND => 'PreOrder', ProductAvailability::UNAVAILABLE => 'OutOfStock',
+                ProductAvailability::IMMEDIATE => 'InStock', ProductAvailability::ON_DEMAND => 'PreOrder', ProductAvailability::UNAVAILABLE, ProductAvailability::COMING_SOON => 'OutOfStock',
             },
         ];
         if ($prices->isNotEmpty()) {

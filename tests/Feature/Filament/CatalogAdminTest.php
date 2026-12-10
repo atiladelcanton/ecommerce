@@ -14,6 +14,7 @@ use App\Filament\Resources\Categories\Pages\ListCategories;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\RelationManagers\ImagesRelationManager;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
@@ -52,6 +53,17 @@ final class CatalogAdminTest extends TestCase
             'is_featured' => true,
             'whatsapp_quote_enabled' => true,
         ], $overrides);
+    }
+
+    public function test_product_can_be_saved_as_coming_soon(): void
+    {
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productData(['availability' => 'coming_soon']))
+            ->call('create')->assertHasNoFormErrors();
+
+        $product = Product::query()->sole();
+        $this->assertSame('coming_soon', $product->availability->value);
+        $this->assertSame('Em breve', ProductResource::availabilityOptions()['coming_soon']);
     }
 
     public function test_optional_promotional_price_accepts_zero_and_empty_to_disable_sale(): void
