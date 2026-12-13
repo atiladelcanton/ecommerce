@@ -10,18 +10,33 @@ use App\Models\User;
 final class AdminPermissions
 {
     public const CATALOG_CATEGORIES = 'categories';
+
     public const CATALOG_PRODUCTS = 'products';
+
     public const CONTENT_BANNERS = 'banners';
+
     public const CONTENT_BLOG = 'blog';
+
+    public const CONTENT_INSTITUTIONAL = 'institutional_pages';
+
     public const SALES_COUPONS = 'coupons';
+
     public const SALES_CUSTOMERS = 'customers';
+
     public const SALES_ORDERS = 'orders';
+
     public const SALES_FINANCE = 'finance';
+
     public const SALES_INFLUENCERS = 'influencers';
+
     public const SETTINGS_STORE = 'settings_store';
+
     public const SETTINGS_PAYMENTS = 'settings_payments';
+
     public const SETTINGS_SHIPPING = 'settings_shipping';
+
     public const SETTINGS_AI = 'settings_ai';
+
     public const ACCESS = 'access_management';
 
     public static function labels(): array
@@ -31,6 +46,7 @@ final class AdminPermissions
             self::CATALOG_PRODUCTS => 'Catálogo — Produtos',
             self::CONTENT_BANNERS => 'Conteúdo — Banners',
             self::CONTENT_BLOG => 'Conteúdo — Blog',
+            self::CONTENT_INSTITUTIONAL => 'Conteúdo — Páginas institucionais',
             self::SALES_COUPONS => 'Vendas — Cupons',
             self::SALES_CUSTOMERS => 'Vendas — Clientes',
             self::SALES_ORDERS => 'Vendas — Pedidos, Kanban e etiquetas',
@@ -48,7 +64,7 @@ final class AdminPermissions
     {
         return [
             self::CATALOG_CATEGORIES, self::CATALOG_PRODUCTS,
-            self::CONTENT_BANNERS, self::CONTENT_BLOG,
+            self::CONTENT_BANNERS, self::CONTENT_BLOG, self::CONTENT_INSTITUTIONAL,
             self::SALES_COUPONS, self::SALES_CUSTOMERS,
             self::SALES_ORDERS, self::SALES_FINANCE, self::SALES_INFLUENCERS,
         ];

@@ -13,6 +13,8 @@ return [
         'variacoes' => ['title' => 'Variações, medidas e estoque', 'group' => 'Catálogo e conteúdo', 'summary' => 'Combinações, preço próprio, estoque compartilhado, peso e dimensões.'],
         'promocoes' => ['title' => 'Preços e promoções', 'group' => 'Catálogo e conteúdo', 'summary' => 'Preço normal, promoção, vitrine e destaque de produtos.'],
         'banners' => ['title' => 'Banners: imagens, formatos e agendamento', 'group' => 'Catálogo e conteúdo', 'summary' => 'Medidas sugeridas, desktop/mobile, links, vigência e problemas frequentes.'],
+        'quem-somos' => ['title' => 'Quem somos: editar a página institucional', 'group' => 'Catálogo e conteúdo', 'summary' => 'Edite título, texto, SEO e publique sem alterar o código do site.'],
+        'politica-de-trocas-e-devolucoes' => ['title' => 'Política de trocas e devoluções: editar a página institucional', 'group' => 'Catálogo e conteúdo', 'summary' => 'Publique títulos, condições e canais de atendimento da política de trocas e devoluções.'],
         'blog' => ['title' => 'Blog: artigos, categorias e IA', 'group' => 'Catálogo e conteúdo', 'summary' => 'Redação de posts, rascunho, publicação agendada e últimas notícias.'],
         'seo-divulgacao' => ['title' => 'SEO, divulgação e campanhas', 'group' => 'Catálogo e conteúdo', 'summary' => 'Melhore descrições, artigos, banners e campanhas com dados verificáveis.'],
         'cupons' => ['title' => 'Cupons: cadastro e regras', 'group' => 'Vendas e clientes', 'summary' => 'Desconto por produto/categoria, limite, validade e uso por CPF/CNPJ.'],

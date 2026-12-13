@@ -173,3 +173,9 @@ A tabela `blog_posts` possui `id`, `author_id` opcional (FK para `users`, `nullO
 ## Identidade visual por instalação (2026-10-29)
 
 Migration incremental adiciona `store_settings.logo_path` (VARCHAR nullable, logo no disco `public` em `store/branding/`) e `color_primary`, `color_secondary`, `color_button` (CHAR(7) nullable). HEX validado na Action; coluna `null` significa a cor padrão do template ativo. Nenhuma tabela, restrição de negócio ou selecionador de template é adicionada ao banco.
+
+## Conteúdo institucional (2026-12-13)
+
+Migration incremental `2026_12_13_000001_create_institutional_pages_table.php` cria `institutional_pages`: `id`, `key` estável único (VARCHAR 50), `title`, `content` LONGTEXT opcional, `seo_title`, `seo_description` (VARCHAR 500) e timestamps. A chave `about` corresponde à página pública `/quem-somos`. A chave `exchanges` corresponde a `/politica-de-trocas-e-devolucoes`; sem registro, essa página exibe um estado neutro de política em preparação, sem texto jurídico fictício. A tabela começa vazia: enquanto não houver registro `about`, o storefront continua exibindo o conteúdo atual de `config/storefront.about`. Nenhuma configuração, produto, pedido ou conteúdo existente é copiado ou sobrescrito pela migration.
+
+O HTML de `content` é sanitizado por `ProductDescription` (mesmo sanitizador do catálogo/blog) na Action e novamente na renderização. Scripts, estilos, imagens, iframes, SVG, atributos de evento e URLs perigosas são removidos. Novas políticas reutilizam a mesma tabela com outra chave; não há CMS de páginas ilimitadas.

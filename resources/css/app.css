@@ -180,6 +180,7 @@
 .store-institutional-intro .store-eyebrow { font-size: .75rem; }
 .store-institutional-intro h1 { margin-top: .75rem; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.2; font-weight: 700; letter-spacing: -.035em; }
 .store-institutional-intro > p:last-child { margin-top: 1.25rem; font-size: 1.0625rem; line-height: 1.8; color: var(--color-store-muted); }
+.store-institutional-rich { max-width: 900px; }
 .store-institutional-grid, .store-contact-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .store-institutional-card { padding: 1.75rem; min-width: 0; border: 1px solid var(--color-store-border); border-radius: 10px; background: white; }
 .store-institutional-card h2 { font-size: 1.25rem; line-height: 1.4; font-weight: 600; }

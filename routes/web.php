@@ -1,9 +1,10 @@
 <?php
 
+use App\Http\Controllers\Influencer\InfluencerPortalController;
 use App\Http\Controllers\Payment\AsaasWebhookController;
+use App\Http\Controllers\Payment\PaymentRetryController;
 use App\Http\Controllers\Payment\PaymentReturnController;
 use App\Http\Controllers\Payment\PaymentStatusController;
-use App\Http\Controllers\Payment\PaymentRetryController;
 use App\Http\Controllers\Shipping\MelhorEnvioOAuthController;
 use App\Http\Controllers\Shipping\MelhorEnvioWebhookController;
 use App\Http\Controllers\Shipping\ShipmentLabelController;
@@ -18,7 +19,6 @@ use App\Http\Controllers\Store\OrderConfirmationController;
 use App\Http\Controllers\Store\ProductController;
 use App\Http\Controllers\Store\ShippingQuoteCheckoutController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Influencer\InfluencerPortalController;
 
 Route::get('/', HomeController::class)->name('home');
 Route::view('/produtos', 'store.products')->name('store.products');
@@ -27,6 +27,7 @@ Route::view('/checkout', 'store.checkout')->name('store.checkout');
 Route::get('/pedido/{number}/confirmacao', OrderConfirmationController::class)->name('store.order.confirmation');
 Route::get('/produto/{slug}', ProductController::class)->name('store.product');
 Route::get('/quem-somos', [InstitutionalController::class, 'about'])->name('store.about');
+Route::get('/politica-de-trocas-e-devolucoes', [InstitutionalController::class, 'exchanges'])->name('store.exchanges');
 Route::get('/contato', [InstitutionalController::class, 'contact'])->name('store.contact');
 Route::get('/blog', [BlogController::class, 'index'])->name('store.blog.index');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('store.blog.show');

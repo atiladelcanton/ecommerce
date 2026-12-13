@@ -43,7 +43,7 @@ final class AdminGroupAccessSummaryTest extends TestCase
         ]);
 
         self::assertSame(2, AdminGroupAccessSummary::count($group));
-        self::assertSame('2 de 13 módulos liberados', AdminGroupAccessSummary::detail($group));
+        self::assertSame('2 de '.count(AdminPermissions::all()).' módulos liberados', AdminGroupAccessSummary::detail($group));
         self::assertSame('Personalizado', AdminGroupAccessSummary::type($group));
 
         $sections = AdminGroupAccessSummary::groupedPermissions($group);

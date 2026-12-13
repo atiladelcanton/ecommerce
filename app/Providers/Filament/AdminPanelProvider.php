@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
+use App\Http\Middleware\SetAdminLocale;
 use App\Support\Storefront\Appearance;
 use App\Support\Storefront\StoreBrand;
-use App\Http\Middleware\SetAdminLocale;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -42,7 +42,7 @@ final class AdminPanelProvider extends PanelProvider
             ->simplePageMaxContentWidth(Width::Medium)
             ->sidebarWidth('15.5rem')
             ->collapsibleNavigationGroups(false)
-            ->navigationGroups(['Painel', 'Catálogo', 'Conteúdo', 'Vendas', 'Configurações', 'Ajuda', 'Acessos'])
+            ->navigationGroups(['Painel', 'Catálogo', 'Conteúdo', 'Conteúdo da loja', 'Vendas', 'Configurações', 'Ajuda', 'Acessos'])
             ->darkMode(false)
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn (): string => view('filament.components.admin-shortcuts')->render())
             ->viteTheme('resources/css/filament/admin/theme.css')
