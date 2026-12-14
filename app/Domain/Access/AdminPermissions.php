@@ -13,6 +13,8 @@ final class AdminPermissions
 
     public const CATALOG_PRODUCTS = 'products';
 
+    public const CATALOG_LAUNCH_INTERESTS = 'launch_interests';
+
     public const CONTENT_BANNERS = 'banners';
 
     public const CONTENT_BLOG = 'blog';
@@ -44,6 +46,7 @@ final class AdminPermissions
         return [
             self::CATALOG_CATEGORIES => 'Catálogo — Categorias',
             self::CATALOG_PRODUCTS => 'Catálogo — Produtos',
+            self::CATALOG_LAUNCH_INTERESTS => 'Catálogo — Interessados no lançamento (dados pessoais, exportação e envio)',
             self::CONTENT_BANNERS => 'Conteúdo — Banners',
             self::CONTENT_BLOG => 'Conteúdo — Blog',
             self::CONTENT_INSTITUTIONAL => 'Conteúdo — Páginas institucionais',

@@ -19,8 +19,10 @@ final class InstitutionalPage extends Model
 
     public const KEY_EXCHANGES = 'exchanges';
 
+    public const KEY_PRIVACY = 'privacy';
+
     /** @var list<string> */
-    public const SUPPORTED_KEYS = [self::KEY_ABOUT, self::KEY_EXCHANGES];
+    public const SUPPORTED_KEYS = [self::KEY_ABOUT, self::KEY_EXCHANGES, self::KEY_PRIVACY];
 
     protected $fillable = ['key', 'title', 'content', 'seo_title', 'seo_description'];
 

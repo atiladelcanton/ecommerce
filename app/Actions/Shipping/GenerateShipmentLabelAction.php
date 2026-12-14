@@ -62,6 +62,12 @@ final class GenerateShipmentLabelAction
         ShipmentDocumentType $documentType,
     ): Shipment {
         $order->refresh()->load(['items', 'address']);
+        if ($order->hasPreorder()) {
+            if ($order->status === OrderStatus::CANCELLED) {
+                throw ValidationException::withMessages(['shipping' => 'Esta pré-venda foi cancelada.']);
+            }
+            $order->assertFulfillablePreorder();
+        }
         $existing = OrderShipping::currentShipments($order);
         if ($existing->isNotEmpty() && $existing->every(fn (Shipment $s) => in_array($s->status, [ShipmentStatus::LABEL_GENERATED, ShipmentStatus::POSTED, ShipmentStatus::DELIVERED], true))) {
             return $existing->first();
@@ -126,6 +132,9 @@ final class GenerateShipmentLabelAction
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
             if ($locked->status !== OrderStatus::PROCESSING) {
                 throw ValidationException::withMessages(['shipping' => 'O estado do pedido foi alterado. Atualize a página.']);
+            }
+            if ($locked->hasPreorder()) {
+                $locked->assertFulfillablePreorder();
             }
 
             $locked->update([
@@ -267,6 +276,13 @@ final class GenerateShipmentLabelAction
     private function claim(Shipment $shipment, string $phase, bool $allowResume = false): void
     {
         DB::transaction(function () use ($shipment, $phase, $allowResume): void {
+            $order = Order::query()->lockForUpdate()->findOrFail($shipment->order_id);
+            if ($order->hasPreorder()) {
+                if ($order->status !== OrderStatus::PROCESSING) {
+                    throw ValidationException::withMessages(['shipping' => 'O estado do pedido foi alterado. Atualize a página.']);
+                }
+                $order->assertFulfillablePreorder();
+            }
             $locked = Shipment::query()->lockForUpdate()->findOrFail($shipment->id);
             if ($locked->operation_phase && ! ($allowResume && $locked->operation_phase === $phase)) {
                 throw ValidationException::withMessages(['shipping' => 'Não foi possível confirmar a última operação no Melhor Envio. Para evitar uma cobrança duplicada, use “Verificar envio” antes de continuar.']);

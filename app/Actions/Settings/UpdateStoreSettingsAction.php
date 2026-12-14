@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Settings;
 
+use App\Domain\Catalog\Services\ProductPreparation;
 use App\Domain\Settings\Models\StoreSetting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -22,6 +23,7 @@ final class UpdateStoreSettingsAction
         }
         $rules = [
             'store_name' => ['required', 'string', 'max:255'],
+            'preparation_days' => ProductPreparation::RULES,
             'logo_path' => ['nullable', 'string', 'max:255', 'regex:/^store\/branding\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i'],
             'color_primary' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'color_secondary' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],

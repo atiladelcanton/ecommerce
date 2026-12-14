@@ -9,6 +9,8 @@ use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Catalog\Services\InventoryAvailability;
+use App\Domain\Catalog\Services\PreorderAvailability;
+use App\Domain\Catalog\Services\ProductPreparation;
 
 final class GetProductPurchaseDataAction
 {
@@ -17,18 +19,22 @@ final class GetProductPurchaseDataAction
         $variants = $product->variants->where('is_active', true);
         $inventory = app(InventoryAvailability::class);
         $resolveOffer = app(ResolveProductOfferAction::class);
+        $preparation = ProductPreparation::current();
+        $isPreorder = $product->availability === ProductAvailability::PREORDER;
+        $preorderProblem = $isPreorder ? app(PreorderAvailability::class)->problem($product) : null;
+        $eligible = $product->is_active && $product->availability->isPurchasable() && $preparation->allows($product) && $preorderProblem === null;
 
         // The same stock rules used by the cart determine which choices can be clicked.
         $availableById = [];
         $availableByPool = [];
         foreach ($variants as $variant) {
-            $pool = $inventory->pool($product, $variant);
+            $pool = $isPreorder ? null : $inventory->pool($product, $variant);
             $poolKey = $pool ? ($pool instanceof ProductVariant ? 'variant:' : 'product:').$pool->id : null;
             $remaining = $poolKey !== null
                 ? ($availableByPool[$poolKey] ??= $inventory->available($pool))
                 : null;
             $availableById[$variant->id] = $product->availability === ProductAvailability::COMING_SOON
-                || ($product->availability->isPurchasable() && ($remaining === null || $remaining > 0));
+                || ($eligible && ($remaining === null || $remaining > 0));
         }
 
         $names = [];
@@ -86,7 +92,7 @@ final class GetProductPurchaseDataAction
         }
 
         $offer = $resolveOffer->execute($product, $selected);
-        $pool = $inventory->pool($product, $selected);
+        $pool = $isPreorder ? null : $inventory->pool($product, $selected);
         $selectedPoolKey = $pool ? ($pool instanceof ProductVariant ? 'variant:' : 'product:').$pool->id : null;
         $available = $selectedPoolKey !== null
             ? ($availableByPool[$selectedPoolKey] ??= $inventory->available($pool))
@@ -116,7 +122,7 @@ final class GetProductPurchaseDataAction
             ];
         })->sortBy(fn (array $choice): int => $choice['available'] ? 0 : 1)->values()->all();
 
-        $canPurchase = $product->availability->isPurchasable()
+        $canPurchase = $eligible
             && ($variants->isEmpty() || $selected !== null)
             && ($available === null || $available > 0);
 
@@ -127,6 +133,10 @@ final class GetProductPurchaseDataAction
             'selectedVariant' => $selected,
             'offer' => $offer,
             'canPurchase' => $canPurchase,
+            'isPreorder' => $isPreorder,
+            'preorderProblem' => $preorderProblem,
+            'preparationDays' => $preparation->days($product),
+            'preparationError' => $preparation->allows($product) ? null : ProductPreparation::MISSING,
             'available' => $available,
             'offers' => $offers,
         ];

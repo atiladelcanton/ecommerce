@@ -1,8 +1,9 @@
 <div wire:poll.15s class="grid gap-6" aria-live="polite">
-    @if($order->shipping_pricing_status && $order->status !== \App\Domain\Order\Enums\OrderStatus::CANCELLED)
+    @php($review = $order->preorder_review_payment_id !== null)
+    @if(! $review && $order->shipping_pricing_status && $order->status !== \App\Domain\Order\Enums\OrderStatus::CANCELLED)
         <section class="mb-5 rounded-xl border border-store-border bg-white p-5">
             <h2 class="font-semibold">{{ $order->shipping_pricing_status->label() }}</h2>
-            <p class="mt-2 text-sm text-store-muted">A reserva inicial de estoque dura 24 horas. Depois disso, a disponibilidade será conferida novamente ao concluir a compra.</p>
+            <p class="mt-2 text-sm text-store-muted">{{ $order->hasPreorder() ? 'A reserva inicial dura até 24 horas. A disponibilidade será conferida novamente antes do pagamento.' : 'A reserva inicial de estoque dura 24 horas. Depois disso, a disponibilidade será conferida novamente ao concluir a compra.' }}</p>
             @if($order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::AWAITING_QUOTE)
                 <p class="mt-3 text-sm">A loja está preparando uma proposta para seu endereço. Não há cobrança a pagar ainda.</p>
             @elseif($order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::QUOTED
@@ -41,6 +42,7 @@
                     Atualização automática a cada 15 segundos
                 </p>
             </div>
+            @unless($review)
             <div class="store-order-current-status">
                 <span class="store-order-current-status-icon store-order-current-status-icon--{{ $order->status->value }}" aria-hidden="true">
                     <x-store.order-status-icon :status="$order->status" />
@@ -50,9 +52,12 @@
                     <p class="mt-1 text-xs text-store-muted">Atualizado em {{ $order->updated_at->format('d/m/Y H:i') }}</p>
                 </div>
             </div>
+            @endunless
         </div>
 
-        @if($order->status === \App\Domain\Order\Enums\OrderStatus::CANCELLED)
+        @if($review)
+            <x-store.preorder-payment-review />
+        @elseif($order->status === \App\Domain\Order\Enums\OrderStatus::CANCELLED)
             <div class="mt-6 rounded-lg border border-red-100 bg-red-50 p-4 text-sm text-store-red-dark">Este pedido foi cancelado. Se precisar de ajuda, entre em contato com a loja.</div>
         @else
             <ol class="store-order-progress mt-8" style="--order-step-count: {{ count($steps) }}" aria-label="Progresso do pedido">
@@ -86,6 +91,12 @@
                         <div class="min-w-0">
                             <p class="font-semibold wrap-anywhere">{{ $item->product_name }}</p>
                             @if($item->variant_value)<p class="mt-1 text-xs text-store-muted">{{ $item->variant_name }}: {{ $item->variant_value }}</p>@endif
+                             @unless($review)
+                                 <x-store.preparation :days="$item->preparation_days" />
+                                 @if($order->status !== \App\Domain\Order\Enums\OrderStatus::CANCELLED)
+                                     <x-store.preorder-dispatch :date="$item->preorder_dispatch_on" />
+                                 @endif
+                             @endunless
                             <p class="mt-1 text-xs text-store-muted">{{ $item->quantity }} × {{ \App\Support\BrazilianMoney::display($item->unit_price) }}</p>
                         </div>
                         <strong class="shrink-0">{{ \App\Support\BrazilianMoney::display($item->total) }}</strong>
@@ -102,10 +113,15 @@
             </dl>
         </section>
 
+        @unless($review)
         <aside class="grid gap-6">
             <section class="store-account-card">
                 <h2 class="font-semibold">Entrega</h2>
                 <p class="mt-3 text-sm font-medium">{{ $order->shipping_name }}</p>
+                 <x-store.preparation :days="$order->preparation_days" label="Preparação do pedido" />
+                 @if($order->status !== \App\Domain\Order\Enums\OrderStatus::CANCELLED)
+                     <x-store.preorder-dispatch :date="$order->preorder_dispatch_on" combined />
+                 @endif
                 <p class="mt-1 text-xs leading-5 text-store-muted">{{ $order->shipping_description }}</p>
                 @if($order->status === \App\Domain\Order\Enums\OrderStatus::READY_FOR_PICKUP)
                     <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Seu pedido está pronto para retirada. Entre em contato com {{ \App\Support\Storefront\StoreBrand::currentName() }} se precisar combinar o horário.</div>
@@ -176,5 +192,6 @@
                 </ol>
             </section>
         </aside>
+        @endunless
     </div>
 </div>

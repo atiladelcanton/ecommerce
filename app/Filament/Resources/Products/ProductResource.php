@@ -21,6 +21,8 @@ use App\Support\BrazilianMoney;
 use App\Support\Catalog\ProductDescription;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -98,6 +100,8 @@ final class ProductResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        $isPreorder = fn (Get $get): bool => $get('availability') === ProductAvailability::PREORDER->value;
+
         return $schema->components([
             Section::make('Informações')->columns(['default' => 1, 'lg' => 2])->schema([
                 TextInput::make('name')->label('Nome')->required()->maxLength(255),
@@ -326,8 +330,32 @@ final class ProductResource extends Resource
                         ]),
                 ]),
             Section::make('Disponibilidade')->columns(['default' => 1, 'lg' => 2])->schema([
-                Select::make('availability')->label('Disponibilidade')->options(self::availabilityOptions())->required()->default(ProductAvailability::IMMEDIATE->value),
-                TextInput::make('stock')->label('Estoque')->integer()->minValue(0),
+                Select::make('availability')->label('Disponibilidade')->options(self::availabilityOptions())->required()->default(ProductAvailability::IMMEDIATE->value)->live(),
+                TextInput::make('stock')->label('Estoque')->integer()->minValue(0)->hidden($isPreorder),
+                TextInput::make('preparation_days')->label('Prazo individual de preparação (dias úteis)')->integer()->minValue(0)->maxValue(365)
+                    ->hidden($isPreorder)
+                    ->helperText('Vazio usa o prazo padrão da loja. O prazo começa após o pagamento e não inclui transporte. Sob encomenda exige prazo efetivo maior que zero.'),
+                DateTimePicker::make('preorder_starts_at')->label('Início da pré-venda')->seconds(false)
+                    ->timezone(config('app.timezone'))->helperText('Fuso horário: '.config('app.timezone'))
+                    ->visible($isPreorder),
+                DateTimePicker::make('preorder_ends_at')->label('Fim da pré-venda')->seconds(false)
+                    ->timezone(config('app.timezone'))->helperText('Fuso horário: '.config('app.timezone'))
+                    ->visible($isPreorder),
+                DatePicker::make('preorder_dispatch_on')->label('Data prevista de expedição')
+                    ->required()
+                    ->visible($isPreorder)
+                    ->helperText('Não inclui o prazo da transportadora. Informe uma data a partir do dia de encerramento.'),
+                Toggle::make('preorder_unlimited')->label('Pré-venda sem limite de unidades')->default(false)->live()
+                    ->afterStateUpdated(function (bool $state, Set $set): void {
+                        if ($state) {
+                            $set('preorder_limit', null);
+                        }
+                    })->visible($isPreorder),
+                TextInput::make('preorder_limit')->label('Limite de unidades da pré-venda')->integer()->minValue(1)->maxValue(4294967295)
+                    ->visible($isPreorder)->disabled(fn (Get $get): bool => (bool) $get('preorder_unlimited'))
+                    ->dehydrated(fn (Get $get): bool => $isPreorder($get))
+                    ->dehydrateStateUsing(fn (Get $get, mixed $state): mixed => $get('preorder_unlimited') ? null : $state)
+                    ->required(fn (Get $get): bool => ! $get('preorder_unlimited')),
             ]),
             Section::make('Dados para entrega')
                 ->description('Informe peso e dimensões da unidade embalada para o cálculo do frete. Use os dados reais do produto, independentemente do segmento.')
@@ -340,7 +368,7 @@ final class ProductResource extends Resource
             Section::make('Publicação')->columns(['default' => 1, 'lg' => 3])->schema([
                 Toggle::make('is_active')->label('Ativo')->default(true),
                 Toggle::make('is_featured')->label('Produto em destaque')->default(false),
-                Toggle::make('whatsapp_quote_enabled')->label('Permitir cotação pelo WhatsApp')->default(true),
+                Toggle::make('whatsapp_quote_enabled')->label('Permitir cotação pelo WhatsApp')->default(true)->hidden($isPreorder),
             ]),
         ])->columns(1);
     }
@@ -360,6 +388,7 @@ final class ProductResource extends Resource
                         ProductAvailability::ON_DEMAND => 'warning',
                         ProductAvailability::UNAVAILABLE => 'danger',
                         ProductAvailability::COMING_SOON => 'info',
+                        ProductAvailability::PREORDER => 'primary',
                     }),
                 TextColumn::make('price')->label('Preço')->formatStateUsing(fn (int $state): string => BrazilianMoney::display($state))->sortable(),
                 TextColumn::make('promotional_price')->label('Preço promocional')->placeholder('—')->badge()->color('success')

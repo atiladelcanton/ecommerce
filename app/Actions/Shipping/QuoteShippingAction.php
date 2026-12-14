@@ -64,11 +64,17 @@ final class QuoteShippingAction
         }
 
         $providers = $this->providers->enabled();
+        $excludePickup = ($cart['hasPositivePreparation'] ?? false) || isset($cart['preorderDispatchOn']);
+        if ($excludePickup) {
+            // ready_days promises availability for collection, not a transport leg.
+            $providers = array_values(array_filter($providers, fn (ShippingProvider $provider): bool => ! $this->providers->capabilities($provider->key())->pickup));
+        }
 
         $cacheKey = 'shipping-quotes:'.hash('sha256', json_encode([
             'origin' => $origin,
             'destination' => $destination,
             'providers' => array_map(fn (ShippingProvider $provider): string => $provider->key(), $providers),
+            'exclude_pickup' => $excludePickup,
             'revision' => Cache::get('shipping-configuration-revision', 'initial'),
             'items' => array_map(fn (ShippingItem $item): array => [
                 $item->productId, $item->quantity, $item->weight, $item->height, $item->width, $item->length, $item->unitPriceCents, $item->lineId, $item->name,
@@ -118,7 +124,8 @@ final class QuoteShippingAction
             }
         }
 
-        $options = array_filter($options, app(IsShippingOptionAvailableAction::class)->execute(...));
+        $options = array_filter($options, fn (ShippingOption $option): bool => (! $excludePickup || $option->fulfillmentMode !== 'pickup')
+            && app(IsShippingOptionAvailableAction::class)->execute($option));
         if ($options === [] && $destination === '') {
             return [];
         }

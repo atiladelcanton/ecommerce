@@ -8,19 +8,29 @@ use App\Actions\Cart\AddCartItemAction;
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Order\CreateInitialOrderAction;
 use App\Actions\Order\GetCheckoutTokenAction;
+use App\Actions\Order\TransitionOrderStatusAction;
+use App\Actions\Payment\ResolvePreorderPaymentAction;
+use App\Domain\Access\Models\AdminGroup;
 use App\Domain\Catalog\Models\InventoryReservation;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Order\Enums\OrderStatus;
+use App\Domain\Payment\Data\PaymentRequest;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\PaymentEvent;
 use App\Domain\Payment\Models\PaymentIntegration;
+use App\Domain\Shipping\Contracts\ShippingProvider;
 use App\Domain\Shipping\Models\ShippingIntegration;
 use App\Infrastructure\Payments\AsaasGateway;
-use App\Domain\Payment\Data\PaymentRequest;
-use Illuminate\Validation\ValidationException;
 use App\Infrastructure\Payments\PaymentGatewayRegistry;
+use App\Infrastructure\Shipping\FakeShippingProvider;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Support\DemoShippingAdapter;
 use Tests\TestCase;
 
 final class AsaasCheckoutTest extends TestCase
@@ -36,6 +46,7 @@ final class AsaasCheckoutTest extends TestCase
     private function configure(): PaymentIntegration
     {
         ShippingIntegration::forProvider('local_pickup')->update(['is_enabled' => true, 'configuration' => ['address' => 'SABA']]);
+
         return PaymentIntegration::query()->create([
             'provider' => 'asaas', 'environment' => 'sandbox', 'is_enabled' => true,
             'credentials' => ['access_token' => '$aact_hmlg_FAKE', 'webhook_secret' => self::TOKEN],
@@ -43,21 +54,41 @@ final class AsaasCheckoutTest extends TestCase
         ]);
     }
 
-    private function createCheckout(): array
+    private function createCheckout(array $productAttributes = [], string $shippingOption = 'local_pickup:pickup'): array
     {
-        $product = Product::factory()->create(['price' => 10000, 'stock' => 5]);
+        $product = Product::factory()->create($productAttributes + ['price' => 10000, 'stock' => 5]);
         app(AddCartItemAction::class)->execute($product->id, quantity: 2);
         Http::fake(['api-sandbox.asaas.com/v3/checkouts' => Http::response(['id' => self::CHECKOUT_ID, 'link' => self::CHECKOUT_LINK], 200)]);
         $order = app(CreateInitialOrderAction::class)->execute([
             'name' => 'Cliente Teste', 'email' => 'cliente@example.test', 'phone' => '11999999999',
             'document' => '52998224725', 'postal_code' => '13077001', 'street' => 'Rua teste',
             'number' => '10', 'neighborhood' => 'Centro', 'city' => 'Campinas', 'state' => 'SP',
-            'shipping_option' => 'local_pickup:pickup',
+            'shipping_option' => $shippingOption,
         ], app(GetCheckoutTokenAction::class)->execute());
+
         return [$product, $order, $order->payments()->sole()];
     }
 
-    private function notify(string $event, string $status, string $externalId = self::CHECKOUT_ID): \Illuminate\Testing\TestResponse
+    private function createPreorderCheckout(): array
+    {
+        config(['shipping.providers.fake' => DemoShippingAdapter::class]);
+        $this->app->bind(ShippingProvider::class, FakeShippingProvider::class);
+        ShippingIntegration::forProvider('fake')->update(['is_enabled' => true]);
+        $this->configure();
+
+        return $this->createCheckout([
+            'availability' => 'preorder', 'preorder_limit' => 2, 'preorder_unlimited' => false,
+            'preorder_starts_at' => now()->subDay(), 'preorder_ends_at' => now()->addDay(),
+            'preorder_dispatch_on' => now()->addWeek()->toDateString(),
+        ], 'standard');
+    }
+
+    private function signInAs(string $group): void
+    {
+        $this->actingAs(User::factory()->create(['admin_group_id' => AdminGroup::query()->where('slug', $group)->value('id')]), 'web');
+    }
+
+    private function notify(string $event, string $status, string $externalId = self::CHECKOUT_ID): TestResponse
     {
         $order = Payment::query()->where('gateway', 'asaas')->firstOrFail()->order;
         $payload = [
@@ -65,9 +96,10 @@ final class AsaasCheckoutTest extends TestCase
             'event' => $event,
             'checkout' => [
                 'id' => $externalId, 'status' => $status, 'externalReference' => $order->number,
-                'items' => [['name' => 'Produto', 'quantity' => 2, 'value' => 100.00]],
+                'items' => [['name' => 'Pedido', 'quantity' => 1, 'value' => AsaasGateway::decimal((int) $order->total_cents)]],
             ],
         ];
+
         return $this->postJson('/webhooks/payments/asaas', $payload, ['asaas-access-token' => self::TOKEN]);
     }
 
@@ -153,6 +185,7 @@ final class AsaasCheckoutTest extends TestCase
 
         Http::assertSent(function ($request): bool {
             $data = $request->data();
+
             return $data['customerData']['address'] === 'Av. Paulista'
                 && $data['customerData']['addressNumber'] === '0'
                 && $data['customerData']['postalCode'] === '01310000'
@@ -206,6 +239,104 @@ final class AsaasCheckoutTest extends TestCase
             'id' => 'evt-unauthenticated', 'event' => 'CHECKOUT_PAID', 'checkout' => ['id' => self::CHECKOUT_ID],
         ])->assertUnauthorized();
         $this->assertDatabaseCount('payment_events', 0);
+    }
+
+    public function test_late_preorder_payment_blocks_fulfillment_until_authorized_capacity_retry_succeeds(): void
+    {
+        [$product, $order, $payment] = $this->createPreorderCheckout();
+        $reservation = InventoryReservation::query()->sole();
+        $this->notify('CHECKOUT_EXPIRED', 'EXPIRED')->assertOk();
+        $this->assertNotNull($reservation->fresh()->released_at);
+        $product->forceFill(['preorder_limit' => 1, 'preorder_ends_at' => now()->subMinute()])->save();
+
+        $this->notify('CHECKOUT_PAID', 'PAID')->assertOk();
+        $order->refresh();
+        $this->assertSame(OrderStatus::PENDING, $order->status);
+        $this->assertSame(PaymentStatus::APPROVED, $order->payment_status);
+        $this->assertEquals($payment->id, $order->preorder_review_payment_id);
+        $this->assertTrue($payment->fresh()->needs_review);
+        $this->assertNull($reservation->fresh()->consumed_at);
+
+        try {
+            app(TransitionOrderStatusAction::class)->execute($order, OrderStatus::PAID);
+            $this->fail('The financial approval must not bypass the preorder hold.');
+        } catch (ValidationException) {
+            $this->assertSame(OrderStatus::PENDING, $order->fresh()->status);
+        }
+
+        $resolution = app(ResolvePreorderPaymentAction::class);
+        $this->signInAs('operacional');
+        try {
+            $resolution->retryCapacity($order);
+            $this->fail('Order access alone must not authorize payment resolution.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->signInAs('administrador');
+        try {
+            $resolution->retryCapacity($order);
+            $this->fail('The retry must fail while there is insufficient capacity.');
+        } catch (ValidationException) {
+            $this->assertEquals($payment->id, $order->fresh()->preorder_review_payment_id);
+            $this->assertTrue($payment->fresh()->needs_review);
+            $this->assertNull($reservation->fresh()->consumed_at);
+        }
+
+        $product->forceFill(['preorder_limit' => 2])->save();
+        $resolved = $resolution->retryCapacity($order);
+        $this->assertSame(OrderStatus::PAID, $resolved->status);
+        $this->assertNull($resolved->preorder_review_payment_id);
+        $this->assertFalse($payment->fresh()->needs_review);
+        $this->assertNotNull($reservation->fresh()->consumed_at);
+        $this->assertSame(5, $product->fresh()->stock);
+    }
+
+    public function test_paid_preorder_cancellation_retains_capacity_until_external_financial_resolution(): void
+    {
+        [$product, $order, $payment] = $this->createPreorderCheckout();
+        $this->notify('CHECKOUT_PAID', 'PAID')->assertOk();
+        $reservation = InventoryReservation::query()->sole();
+        $this->assertNotNull($reservation->consumed_at);
+
+        $order = app(TransitionOrderStatusAction::class)->execute($order, OrderStatus::CANCELLED);
+        $this->assertNull($reservation->fresh()->released_at);
+        $this->assertNull($order->preorder_financial_resolved_at);
+
+        $this->signInAs('administrador');
+        $competing = $order->payments()->create([
+            'gateway' => 'asaas', 'external_id' => 'second-checkout',
+            'status' => PaymentStatus::PENDING, 'amount_cents' => $payment->amount_cents,
+        ]);
+        Http::fake();
+        $resolution = app(ResolvePreorderPaymentAction::class);
+        try {
+            $resolution->recordExternalResolution($order, 'comprovante-123', 'Tratativa externa concluída');
+            $this->fail('A competing payment must block release.');
+        } catch (ValidationException) {
+            $this->assertNull($reservation->fresh()->released_at);
+            $this->assertNull($order->fresh()->preorder_financial_resolved_at);
+        }
+
+        $competing->update(['status' => PaymentStatus::CANCELLED]);
+        $order->forceFill(['shipped_at' => now()])->save();
+        try {
+            $resolution->recordExternalResolution($order, 'comprovante-123', 'Tratativa externa concluída');
+            $this->fail('A dispatched order must not release capacity through this flow.');
+        } catch (ValidationException) {
+            $this->assertNull($reservation->fresh()->released_at);
+            $this->assertNull($order->fresh()->preorder_financial_resolved_at);
+        }
+
+        $order->forceFill(['shipped_at' => null])->save();
+        $resolved = $resolution->recordExternalResolution($order, 'comprovante-123', 'Tratativa externa concluída');
+        $this->assertSame(OrderStatus::CANCELLED, $resolved->status);
+        $this->assertNotNull($resolved->preorder_financial_resolved_at);
+        $this->assertNotNull($reservation->fresh()->released_at);
+        $this->assertSame(PaymentStatus::APPROVED, $resolved->payment_status);
+        $this->assertSame(PaymentStatus::APPROVED, $payment->fresh()->status);
+        $this->assertSame(5, $product->fresh()->stock);
+        Http::assertNothingSent();
     }
 
     public function test_approved_webhook_consumes_reservation_once_even_when_replayed(): void

@@ -6,6 +6,7 @@ namespace App\Actions\Order;
 
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Coupon\ManageCouponUsageAction;
+use App\Domain\Influencer\Services\SyncInfluencerCommission;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 use App\Domain\Payment\Enums\PaymentStatus;
@@ -52,6 +53,10 @@ final class TransitionOrderStatusAction
                 ]);
             }
 
+            if ($to !== OrderStatus::CANCELLED && $locked->hasPreorder()) {
+                $locked->assertFulfillablePreorder();
+            }
+
             if ($to !== OrderStatus::CANCELLED && $locked->shipping_pricing_status === ShippingPricingStatus::AWAITING_QUOTE) {
                 throw ValidationException::withMessages(['status' => 'Defina e confirme o frete antes de avançar este pedido.']);
             }
@@ -95,7 +100,7 @@ final class TransitionOrderStatusAction
 
                 $locked->cancellation_reason = $reason;
                 $locked->cancelled_at = now();
-                app(\App\Domain\Influencer\Services\SyncInfluencerCommission::class)->execute($locked, 'cancelled');
+                app(SyncInfluencerCommission::class)->execute($locked, 'cancelled');
             }
             $mode = OrderShipping::mode($locked);
             if ($contingency && ! filled($description)) {

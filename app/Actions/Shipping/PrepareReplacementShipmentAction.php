@@ -20,6 +20,9 @@ final class PrepareReplacementShipmentAction
     {
         return Cache::lock('shipping-label-order:'.$shipment->order_id, 600)->block(3, fn () => DB::transaction(function () use ($shipment, $userId): Shipment {
             $order = Order::query()->lockForUpdate()->findOrFail($shipment->order_id);
+            if ($order->hasPreorder()) {
+                $order->assertFulfillablePreorder();
+            }
             $current = $order->shipments()->where('fulfillment_key', $shipment->fulfillment_key)->orderByDesc('attempt')->lockForUpdate()->firstOrFail();
             if ($current->id !== $shipment->id) {
                 return $current;

@@ -208,12 +208,12 @@ final class SessionCartTest extends TestCase
         app(ClearCartAction::class)->execute();
         $this->assertNull(session(SessionCart::SESSION_KEY));
         $this->assertSame('preservado', session('unrelated'));
-        $this->assertSame(['items' => [], 'subtotal' => 0, 'count' => 0], app(GetCartAction::class)->execute());
+        $this->assertSame(['items' => [], 'subtotal' => 0, 'count' => 0, 'preparationDays' => null, 'hasPositivePreparation' => false], app(GetCartAction::class)->execute());
     }
 
     public function test_unavailable_products_cannot_be_added_but_made_to_order_products_can(): void
     {
-        $product = Product::factory()->create(['availability' => ProductAvailability::ON_DEMAND]);
+        $product = Product::factory()->create(['availability' => ProductAvailability::ON_DEMAND, 'preparation_days' => 3]);
         app(AddCartItemAction::class)->execute($product->id);
         $product->update(['availability' => ProductAvailability::UNAVAILABLE]);
         $this->expectException(ValidationException::class);

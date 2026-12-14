@@ -32,6 +32,8 @@ final class Product extends Model
         'seo_description',
         'youtube_url',
         'availability',
+        'preparation_days',
+        'preorder_starts_at', 'preorder_ends_at', 'preorder_dispatch_on', 'preorder_limit', 'preorder_unlimited',
         'cost_price',
         'price',
         'promotional_price',
@@ -56,6 +58,12 @@ final class Product extends Model
     {
         return [
             'availability' => ProductAvailability::class,
+            'preparation_days' => 'integer',
+            'preorder_starts_at' => 'immutable_datetime',
+            'preorder_ends_at' => 'immutable_datetime',
+            'preorder_dispatch_on' => 'immutable_date',
+            'preorder_limit' => 'integer',
+            'preorder_unlimited' => 'boolean',
             'size_guide' => 'array',
             'cost_price' => 'integer',
             'price' => 'integer',

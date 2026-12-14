@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Order\Models;
 
+use App\Domain\Catalog\Models\InventoryReservation;
+use App\Domain\Catalog\Services\PreorderAvailability;
 use App\Domain\Coupon\Models\Coupon;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Order\Enums\OrderStatus;
@@ -17,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Validation\ValidationException;
 
 final class Order extends Model
 {
@@ -33,6 +36,8 @@ final class Order extends Model
         'cancellation_reason',
         'payment_status',
         'subtotal_cents',
+        'preparation_days',
+        'preorder_dispatch_on',
         'shipping_cents',
         'discount_cents',
         'coupon_id',
@@ -64,6 +69,11 @@ final class Order extends Model
             'status' => OrderStatus::class,
             'payment_status' => PaymentStatus::class,
             'subtotal_cents' => 'integer',
+            'preparation_days' => 'integer',
+            'preorder_dispatch_on' => 'immutable_date',
+            'preorder_review_payment_id' => 'integer',
+            'preorder_financial_resolved_at' => 'immutable_datetime',
+            'preorder_financial_resolution' => 'array',
             'shipping_cents' => 'integer',
             'discount_cents' => 'integer',
             'total_cents' => 'integer',
@@ -76,11 +86,32 @@ final class Order extends Model
         ];
     }
 
-    protected $hidden = ['checkout_token', 'checkout_session_hash'];
+    protected $hidden = ['checkout_token', 'checkout_session_hash', 'preorder_review_payment_id', 'preorder_financial_resolution'];
 
     public function formattedTotal(): string
     {
         return $this->total_cents === null ? 'A definir' : BrazilianMoney::display($this->total_cents);
+    }
+
+    public function hasPreorder(): bool
+    {
+        return $this->preorder_dispatch_on !== null;
+    }
+
+    public function assertFulfillablePreorder(): void
+    {
+        if (! $this->hasPreorder()) {
+            return;
+        }
+        $items = $this->items()->where('availability_snapshot', 'preorder')->pluck('quantity', 'id');
+        $allocated = InventoryReservation::query()->whereIn('order_item_id', $items->keys())
+            ->where('pool_type', PreorderAvailability::POOL)->whereNotNull('consumed_at')->whereNull('released_at')
+            ->pluck('quantity', 'order_item_id');
+        if ($this->status === OrderStatus::CANCELLED || $this->payment_status !== PaymentStatus::APPROVED
+            || $this->preorder_review_payment_id !== null || $items->isEmpty()
+            || $items->contains(fn ($quantity, $id) => (int) ($allocated[$id] ?? 0) !== (int) $quantity)) {
+            throw ValidationException::withMessages(['preorder' => 'Pré-venda bloqueada: confirme o pagamento e a alocação de capacidade antes de atender o pedido.']);
+        }
     }
 
     public function formattedShipping(): string

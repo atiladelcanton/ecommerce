@@ -99,7 +99,7 @@ final class SyncProductVariantsAction
                     throw ValidationException::withMessages([$path.'.weight' => 'Informe peso, altura, largura e comprimento da embalagem, ou deixe todos vazios para herdar o produto.']);
                 }
                 if ($variant->exists) {
-                    if ($this->hasReservation($variant) && $variant->characteristics() != $attributes) {
+                    if ($this->hasReservation($variant) && ($variant->characteristics() != $attributes || ! ($row['is_active'] ?? true))) {
                         throw ValidationException::withMessages([$path.'.attributes' => 'Não altere a combinação enquanto ela estiver reservada em pedidos.']);
                     }
                     try {
@@ -129,6 +129,7 @@ final class SyncProductVariantsAction
     private function hasReservation(ProductVariant $variant): bool
     {
         return InventoryReservation::query()->whereIn('order_item_id', OrderItem::query()->where('product_variant_id', $variant->id)->select('id'))
-            ->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())->exists();
+            ->whereNull('consumed_at')->whereNull('released_at')
+            ->where(fn ($query) => $query->where('expires_at', '>', now())->orWhere('payment_hold', true))->exists();
     }
 }

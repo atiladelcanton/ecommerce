@@ -2,6 +2,8 @@
 
 Use **[Vendas → Pedidos](/admin/orders)** para ver detalhes, pagamento, valores, itens, endereço, cotação, rastreio e histórico. Use **[Pedidos Kanban](/admin/orders-kanban)** para acompanhar visualmente as etapas operacionais. Não arraste pedidos para status arbitrários: o sistema valida transições permitidas.
 
+Para acompanhar lotes, filtre **Pré-venda → Com pré-venda** e use **Período de expedição da pré-venda** para recortar a lista pela data prevista no pedido. O filtro **Pré-venda com revisão financeira pendente** localiza os pedidos que ainda exigem conferência. Enquanto estiverem em análise, não confirme uma expedição nem peça ao cliente que pague novamente.
+
 ## Entenda os status — e quando mudar
 
 | Status exibido | O que significa | Ação usual |

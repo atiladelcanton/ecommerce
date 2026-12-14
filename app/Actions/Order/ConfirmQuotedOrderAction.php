@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Order;
 
 use App\Actions\Catalog\ManageOrderInventoryAction;
+use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Order\Enums\OrderStatus;
@@ -45,6 +46,9 @@ final class ConfirmQuotedOrderAction
             foreach ($items as $item) {
                 $product = $products->get($item->product_id);
                 $variant = $variants->get($item->product_variant_id);
+                if ($product && (($product->availability === ProductAvailability::PREORDER) !== ($item->availability_snapshot === ProductAvailability::PREORDER->value))) {
+                    throw ValidationException::withMessages(['stock' => 'A modalidade de venda deste item mudou.']);
+                }
                 if (! $product || ! $product->is_active || ! $product->availability->isPurchasable() || ($item->product_variant_id === null && $product->variants()->where('is_active', true)->exists()) || ($item->variant_value !== null && (! $variant || ! $variant->is_active || $variant->characteristics() != $item->variant_attributes_snapshot))) {
                     throw ValidationException::withMessages(['stock' => 'Um dos itens não está mais disponível nessa configuração. Entre em contato com a loja.']);
                 }

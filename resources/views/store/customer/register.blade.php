@@ -15,6 +15,7 @@
                 <div><label class="store-label" for="password_confirmation">Confirmar senha</label><input class="store-input" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required></div>
                 <button class="store-button sm:col-span-2" type="submit">Criar conta</button>
             </form>
+            <p class="mt-4 text-xs leading-5 text-store-muted">Ao criar sua conta, você declara ciência da <a class="store-text-link" href="{{ route('store.privacy') }}" target="_blank" rel="noopener noreferrer">Política de privacidade</a>. O cadastro não exige consentimento para marketing.</p>
             <p class="mt-6 text-center text-sm text-store-muted">Já tem conta? <a class="store-text-link" href="{{ route('customer.login', ['email' => old('email', $email)]) }}">Entrar</a></p>
         </section>
     </div>

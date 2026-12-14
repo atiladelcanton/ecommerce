@@ -11,7 +11,7 @@
         <div class="wh-product-info">
             <span class="wh-product-category">{{ $product->category->name }}</span>
             <h3>{{ $product->name }}</h3>
-            <div class="wh-product-availability"><x-store.availability-badge :availability="$product->availability" /></div>
+            <div class="wh-product-availability"><x-store.availability-badge :availability="$product->availability" :dispatch-on="$product->preorder_dispatch_on" /></div>
             <x-store.price :product="$product" />
             <span class="wh-product-detail-link">Ver detalhes <x-heroicon-o-arrow-right class="size-4" aria-hidden="true" /></span>
         </div>

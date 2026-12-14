@@ -215,3 +215,8 @@ A payment approval can create one sale inflow. Idempotency must prevent duplicat
 ## Combinações e frete assistido (substitui as limitações das fatias iniciais)
 
 Variações não ficam restritas a Cor: são combinações vendáveis com preços e estoque próprios, conforme docs/product-variants.md. O frete é cotado por providers ativos; os valores demonstrativos fixos descritos na fatia inicial não são oferecidos na aplicação. Ausência de entrega automática pode criar um pedido recebido com frete/total indefinidos, pagamento pendente e reserva de 24 horas. O atendimento publica uma cotação revisionada e o cliente confirma pelo link assinado antes de pagar. As regras e limites atuais de pagamento de demonstração estão em docs/shipping.md.
+# Lançamento e preparação
+
+O aviso de lançamento é solicitado apenas em produto ativo **Em breve**; não reserva unidades, não cria cliente e não autoriza marketing. O envio é manual e condicionado à existência de oferta comprável. Consulte [operação, limitações e decisões](commercial-launch.md).
+
+Prazo individual substitui padrão da loja; vazio herda e zero explícito significa sem preparação adicional. Sob encomenda requer prazo efetivo positivo. Prazo em dias úteis após o pagamento, separado do transporte; para remessa única o maior prazo conhecido é consolidado apenas se todos os itens estiverem configurados. O pedido e os itens conservam os snapshots criados no checkout, inclusive no pedido que aguarda cotação.

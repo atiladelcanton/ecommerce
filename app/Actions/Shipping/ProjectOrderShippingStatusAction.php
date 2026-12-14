@@ -10,6 +10,7 @@ use App\Domain\Order\Models\Order;
 use App\Domain\Shipping\Enums\ShipmentStatus;
 use App\Domain\Shipping\Models\Shipment;
 use App\Domain\Shipping\OrderShipping;
+use Illuminate\Validation\ValidationException;
 
 final class ProjectOrderShippingStatusAction
 {
@@ -21,6 +22,14 @@ final class ProjectOrderShippingStatusAction
         $shipments = OrderShipping::currentShipments($order);
         if ($shipments->isEmpty() || $shipments->contains(fn (Shipment $s) => $s->status === ShipmentStatus::CANCELLED)) {
             return;
+        }
+        if ($order->hasPreorder()) {
+            try {
+                $order->assertFulfillablePreorder();
+            } catch (ValidationException) {
+                // Preserve provider shipment facts even when the order cannot advance.
+                return;
+            }
         }
         if ($order->status === OrderStatus::PROCESSING && $shipments->every(fn (Shipment $s) => $s->generated_at || $s->posted_at || $s->delivered_at)) {
             $order = $this->transition->execute($order, OrderStatus::READY_TO_SHIP, description: 'Todas as etiquetas estão prontas para envio.', fromProvider: true);

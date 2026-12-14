@@ -11,6 +11,8 @@ enum ProductAvailability: string
     case UNAVAILABLE = 'unavailable';
     case COMING_SOON = 'coming_soon';
 
+    case PREORDER = 'preorder';
+
     public function label(): string
     {
         return match ($this) {
@@ -18,11 +20,12 @@ enum ProductAvailability: string
             self::ON_DEMAND => 'Sob encomenda',
             self::UNAVAILABLE => 'Indisponível',
             self::COMING_SOON => 'Em breve',
+            self::PREORDER => 'Pré-venda',
         };
     }
 
     public function isPurchasable(): bool
     {
-        return in_array($this, [self::IMMEDIATE, self::ON_DEMAND], true);
+        return in_array($this, [self::IMMEDIATE, self::ON_DEMAND, self::PREORDER], true);
     }
 }

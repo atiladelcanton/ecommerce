@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Shipping;
 
+use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Shipping\Contracts\ShipmentLabelProvider;
 use App\Domain\Shipping\Enums\ShipmentStatus;
 use App\Domain\Shipping\Exceptions\ShippingProviderFailed;
@@ -20,6 +21,13 @@ final class PrintShipmentLabelAction
 
     public function execute(Shipment $shipment, string $format = 'pdf'): string
     {
+        $order = $shipment->order()->firstOrFail();
+        if ($order->hasPreorder()) {
+            if ($order->status === OrderStatus::CANCELLED) {
+                throw ValidationException::withMessages(['shipping' => 'Esta pré-venda foi cancelada.']);
+            }
+            $order->assertFulfillablePreorder();
+        }
         app(AssertShipmentConnectionAction::class)->execute($shipment);
         $provider = $this->providers->get($shipment->provider);
 

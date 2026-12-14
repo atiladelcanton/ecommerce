@@ -8,6 +8,8 @@ use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Exceptions\InvalidProductPrice;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\Services\PreorderAvailability;
+use App\Domain\Catalog\Services\ProductPreparation;
 use App\Domain\Catalog\ValueObjects\ProductPricing;
 use Closure;
 use Illuminate\Support\Facades\Validator;
@@ -67,6 +69,12 @@ final class ValidateCatalogData
             'seo_description' => ['nullable', 'string', 'max:5000'],
             'youtube_url' => ['nullable', 'url', 'max:2048', 'regex:~^https?://(?:www\.)?(?:youtube\.com|youtu\.be)/~i'],
             'availability' => [$required, 'required', Rule::enum(ProductAvailability::class)],
+            'preparation_days' => ProductPreparation::RULES,
+            'preorder_starts_at' => ['nullable', 'date_format:Y-m-d H:i:s,Y-m-d H:i'],
+            'preorder_ends_at' => ['nullable', 'date_format:Y-m-d H:i:s,Y-m-d H:i'],
+            'preorder_dispatch_on' => ['nullable', 'date_format:Y-m-d'],
+            'preorder_limit' => ['nullable', 'integer', 'between:1,4294967295'],
+            'preorder_unlimited' => ['boolean'],
             'cost_price' => [$required, 'required', $cents],
             'price' => [$required, 'required', $cents],
             'promotional_price' => ['nullable', $cents],
@@ -133,6 +141,10 @@ final class ValidateCatalogData
             }
         });
         $validated = $validator->validate();
+        if (($validated['preorder_unlimited'] ?? false) && ! array_key_exists('preorder_limit', $validated)) {
+            $validated['preorder_limit'] = null;
+        }
+        app(PreorderAvailability::class)->assertConfiguration($validated, $product);
         $promotion = array_key_exists('promotional_price', $validated) ? $validated['promotional_price'] : $product?->promotional_price;
         try {
             new ProductPricing($validated['price'] ?? $product->price, $promotion);

@@ -44,6 +44,15 @@ Em **Meios de Pagamento → Últimas cobranças Asaas** aparecem cobranças e si
 
 > **Solicitar cancelamento não significa cancelar instantaneamente nem liberar estoque/cupom.** O sistema aguarda confirmação definitiva do Asaas. **Cancelar um pedido não é automaticamente reembolso**. O estorno/reembolso, quando aplicável, deve ser tratado como procedimento financeiro próprio e confirmado no Asaas.
 
+### Pré-venda paga em revisão
+
+1. Em **Vendas → Pedidos**, abra o pedido e confira o aviso **Pré-venda em revisão financeira**. O recebimento do pagamento não autoriza a preparação, emissão de etiqueta, envio ou retirada enquanto a revisão estiver aberta.
+2. Com a permissão **Configurações — Meios de pagamento (Asaas)**, use **Tentar recuperar capacidade** enquanto o pedido estiver em **Pedido recebido**. Nenhuma nova cobrança será feita. Se não houver unidades suficientes, o pedido continua em revisão.
+3. Se a venda não puder ser atendida, use **Cancelar pedido**. A capacidade de uma pré-venda paga permanece retida até a conclusão da tratativa financeira. Confira também se há etiqueta ativa; o cancelamento comercial não cancela a etiqueta.
+4. Após concluir a tratativa fora da loja, volte ao pedido cancelado, use **Registrar resolução financeira externa** e preencha **Referência externa** (por exemplo, o número do comprovante) e **Motivo**. Use a mesma permissão de pagamentos do passo 2. Não inclua dados de cartão, credenciais ou tokens. O registro libera a capacidade somente se não houve expedição e não há outra cobrança aprovada, pendente ou em revisão.
+
+**Registrar a resolução não pede, executa nem confirma um estorno no Asaas.** Confira o resultado diretamente no meio de pagamento antes de comunicá-lo ao cliente.
+
 ## O que ainda não é equivalente a pagamento real?
 
 - **Mercado Pago** aparece como desativado para novas compras, com registros/código anteriores preservados.

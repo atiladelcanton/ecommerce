@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Blog;
 
 use App\Actions\Blog\GetPublicBlogAction;
-use App\Actions\Blog\SaveBlogPostAction;
 use App\Actions\Blog\RegisterBlogTermAction;
+use App\Actions\Blog\SaveBlogPostAction;
 use App\Actions\Settings\UpdateStoreSettingsAction;
 use App\Domain\Blog\Models\BlogPost;
 use App\Domain\Blog\Models\BlogTerm;
@@ -27,7 +27,7 @@ final class BlogModuleTest extends TestCase
         ]);
     }
 
-    private function post(array $data = []): BlogPost
+    private function createBlogPost(array $data = []): BlogPost
     {
         return app(SaveBlogPostAction::class)->execute(array_merge([
             'title' => 'Introdução à serigrafia',
@@ -38,7 +38,7 @@ final class BlogModuleTest extends TestCase
 
     public function test_categories_and_tags_are_registered_and_reusable_without_changing_blog_posts_schema(): void
     {
-        $post = $this->post([
+        $post = $this->createBlogPost([
             'category' => '  Dicas   de Serigrafia ',
             'tags' => ['Telas', '  Tintas  ', 'telas', 'TINTAS'],
         ]);
@@ -49,7 +49,7 @@ final class BlogModuleTest extends TestCase
         $this->assertDatabaseHas('blog_terms', ['type' => 'tag', 'name' => 'Telas', 'slug' => 'telas']);
         $this->assertDatabaseCount('blog_terms', 3);
 
-        $other = $this->post([
+        $other = $this->createBlogPost([
             'title' => 'Novo artigo sobre tintas',
             'category' => 'dicas de serigrafia',
             'tags' => ['TELAS', 'Novidades'],
@@ -71,9 +71,9 @@ final class BlogModuleTest extends TestCase
         $this->assertSame('Inspiração', $term->name);
         $this->assertSame($term->id, app(RegisterBlogTermAction::class)->execute('category', 'inspiracao')->id);
 
-        $this->post();
+        $this->createBlogPost();
         try {
-            $this->post(['title' => 'Introdução à serigrafia', 'tags' => ['Sem cadastro']]);
+            $this->createBlogPost(['title' => 'Introdução à serigrafia', 'tags' => ['Sem cadastro']]);
             $this->fail('A segunda postagem com slug igual deveria falhar.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('slug', $e->errors());
@@ -83,7 +83,7 @@ final class BlogModuleTest extends TestCase
 
     public function test_blog_is_disabled_by_default_and_hidden_from_navigation_and_home(): void
     {
-        $post = $this->post();
+        $post = $this->createBlogPost();
         $this->get('/blog')->assertNotFound();
         $this->get('/blog/'.$post->slug)->assertNotFound();
         $this->get('/')->assertOk()->assertDontSee('Últimas do Blog')->assertDontSee('href="'.route('store.blog.index').'"', false);
@@ -92,8 +92,8 @@ final class BlogModuleTest extends TestCase
     public function test_blog_enabled_displays_link_and_published_post_but_not_drafts(): void
     {
         $this->enable();
-        $post = $this->post(['category' => 'Dicas', 'tags' => ['Telas', 'Tintas']]);
-        $draft = $this->post(['title' => 'Segredo ainda não revelado', 'status' => 'draft']);
+        $post = $this->createBlogPost(['category' => 'Dicas', 'tags' => ['Telas', 'Tintas']]);
+        $draft = $this->createBlogPost(['title' => 'Segredo ainda não revelado', 'status' => 'draft']);
         $this->get('/')->assertOk()->assertSee('Blog')->assertDontSee('Últimas do Blog');
         $this->get('/blog')->assertOk()->assertSee('Introdução à serigrafia')->assertDontSee($draft->title);
         $this->get('/blog/'.$post->slug)->assertOk()->assertSee('Conheça a técnica')->assertSee('Tintas');
@@ -104,7 +104,7 @@ final class BlogModuleTest extends TestCase
     {
         $this->enable(true);
         $this->get('/')->assertOk()->assertDontSee('Últimas do Blog');
-        $post = $this->post();
+        $post = $this->createBlogPost();
         $this->get('/')->assertOk()->assertSee('Últimas do Blog')->assertSee($post->title);
         $this->enable(false);
         $this->get('/')->assertOk()->assertDontSee('Últimas do Blog');
@@ -117,7 +117,7 @@ final class BlogModuleTest extends TestCase
     public function test_scheduled_posts_are_hidden_until_their_publication_time(): void
     {
         $this->enable(true);
-        $post = $this->post(['published_at' => now()->addDay()->format('Y-m-d H:i:s')]);
+        $post = $this->createBlogPost(['published_at' => now()->addDay()->format('Y-m-d H:i:s')]);
         $this->assertCount(0, app(GetPublicBlogAction::class)->latest());
         $this->get('/blog/'.$post->slug)->assertNotFound();
         $this->travel(2)->days();
@@ -127,7 +127,7 @@ final class BlogModuleTest extends TestCase
 
     public function test_editor_sanitizes_content_and_keeps_slug_stable_on_edit(): void
     {
-        $post = $this->post([
+        $post = $this->createBlogPost([
             'content' => '<p>Conteúdo seguro</p><script>alert(1)</script><a href="javascript:alert(1)">Clique</a>',
         ]);
         $this->assertStringNotContainsString('<script', $post->content);
@@ -141,15 +141,15 @@ final class BlogModuleTest extends TestCase
 
     public function test_rejects_duplicate_slug_and_empty_published_content(): void
     {
-        $this->post();
+        $this->createBlogPost();
         try {
-            $this->post(['title' => 'Introdução à serigrafia']);
+            $this->createBlogPost(['title' => 'Introdução à serigrafia']);
             $this->fail('Duplicate slug must be rejected.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('slug', $e->errors());
         }
         try {
-            $this->post(['title' => 'Artigo vazio', 'content' => '']);
+            $this->createBlogPost(['title' => 'Artigo vazio', 'content' => '']);
             $this->fail('Published content must not be empty.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('content', $e->errors());

@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Orders\Pages;
 
 use App\Actions\Order\TransitionOrderStatusAction;
-use App\Domain\Access\AdminPermissions;
+use App\Actions\Payment\ResolvePreorderPaymentAction;
 use App\Actions\Shipping\CancelShipmentAction;
 use App\Actions\Shipping\GenerateShipmentLabelAction;
 use App\Actions\Shipping\GetOrderShippingQuoteLinkAction;
 use App\Actions\Shipping\PrepareReplacementShipmentAction;
 use App\Actions\Shipping\PublishOrderShippingQuoteAction;
-use App\Actions\Shipping\SendOrderShippingQuoteEmailAction;
 use App\Actions\Shipping\RefreshShipmentTrackingAction;
+use App\Actions\Shipping\SendOrderShippingQuoteEmailAction;
 use App\Actions\Shipping\VerifyShipmentAction;
+use App\Domain\Access\AdminPermissions;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Shipping\Enums\ShipmentDocumentType;
 use App\Domain\Shipping\Enums\ShipmentStatus;
+use App\Domain\Shipping\Enums\ShippingPricingStatus;
 use App\Domain\Shipping\Models\ShippingAgency;
 use App\Domain\Shipping\OrderShipping;
 use App\Filament\Forms\Components\BrazilianMoneyInput;
@@ -64,6 +66,40 @@ final class ViewOrder extends ViewRecord
         $status = $order->status;
         $mode = OrderShipping::mode($order);
         $actions = [];
+        $isPreorder = $order->hasPreorder();
+        $canFulfill = ! $isPreorder || $status !== OrderStatus::CANCELLED;
+        if ($isPreorder && $canFulfill) {
+            try {
+                $order->assertFulfillablePreorder();
+            } catch (ValidationException) {
+                $canFulfill = false;
+            }
+        }
+        if ($isPreorder && $order->payment_status === PaymentStatus::APPROVED
+            && AdminPermissions::check(AdminPermissions::SETTINGS_PAYMENTS)) {
+            if ($status === OrderStatus::PENDING && $order->preorder_review_payment_id !== null) {
+                $actions[] = Action::make('retryPreorderCapacity')->label('Tentar recuperar capacidade')->color('warning')
+                    ->authorize(fn (): bool => AdminPermissions::check(AdminPermissions::SETTINGS_PAYMENTS))
+                    ->requiresConfirmation()
+                    ->modalDescription('A confirmação só avança se todas as unidades puderem ser alocadas. Nenhuma nova cobrança será criada.')
+                    ->action(fn () => $this->perform(fn () => app(ResolvePreorderPaymentAction::class)->retryCapacity($order), 'Capacidade recuperada'));
+            }
+            if ($status === OrderStatus::CANCELLED && $order->preorder_financial_resolved_at === null) {
+                $actions[] = Action::make('recordPreorderFinancialResolution')->label('Registrar resolução financeira externa')->color('warning')
+                    ->authorize(fn (): bool => AdminPermissions::check(AdminPermissions::SETTINGS_PAYMENTS))
+                    ->requiresConfirmation()
+                    ->modalDescription('Use apenas após concluir a tratativa externa. O registro libera a capacidade da pré-venda; não solicita nem confirma um estorno no Asaas.')
+                    ->schema([Section::make('Comprovação')->schema([
+                        TextInput::make('reference')->label('Referência externa')->required()->maxLength(255),
+                        Textarea::make('reason')->label('Motivo')->required()->maxLength(1000)
+                            ->helperText('Não informe dados de cartão, credenciais ou tokens.'),
+                    ])])
+                    ->action(fn (array $data) => $this->perform(
+                        fn () => app(ResolvePreorderPaymentAction::class)->recordExternalResolution($order, $data['reference'], $data['reason']),
+                        'Resolução financeira externa registrada',
+                    ));
+            }
+        }
         $currentShipments = OrderShipping::currentShipments($order);
         $hasPendingShippingVerification = $currentShipments->contains(fn ($shipment) => filled($shipment->operation_phase));
         $waitingForLabelGeneration = $currentShipments->contains(fn ($shipment) => $shipment->status === ShipmentStatus::PURCHASED && filled(($shipment->metadata ?? [])['generation_requested_at'] ?? null));
@@ -81,20 +117,20 @@ final class ViewOrder extends ViewRecord
         }
         if ($order->latestShippingQuote && $order->latestShippingQuote->expires_at->isFuture() && ! $order->latestShippingQuote->superseded_at && $status === OrderStatus::RECEIVED) {
             $actions[] = Action::make('reviewShippingQuote')->label('Abrir link do cliente')->url(app(GetOrderShippingQuoteLinkAction::class)->execute($order->latestShippingQuote))->openUrlInNewTab();
-            if ($order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::QUOTED) {
+            if ($order->shipping_pricing_status === ShippingPricingStatus::QUOTED) {
                 $actions[] = Action::make('sendShippingQuoteEmail')->label('Enviar cotação por e-mail')
                     ->icon('heroicon-o-envelope')->requiresConfirmation()
-                    ->modalDescription('Enviar o link privado para '. $order->customer_email .'? Configure um servidor SMTP real para o envio chegar ao cliente.')
+                    ->modalDescription('Enviar o link privado para '.$order->customer_email.'? Configure um servidor SMTP real para o envio chegar ao cliente.')
                     ->action(fn () => $this->perform(fn () => app(SendOrderShippingQuoteEmailAction::class)->execute($order, (int) auth()->id()), 'Envio solicitado ao serviço de e-mail'));
             }
         }
-        if ($status === OrderStatus::PAID) {
+        if ($canFulfill && $status === OrderStatus::PAID) {
             $actions[] = $this->statusAction('processing', 'Iniciar preparação', OrderStatus::PROCESSING);
         }
-        if ($status === OrderStatus::PROCESSING && $mode === 'pickup') {
+        if ($canFulfill && $status === OrderStatus::PROCESSING && $mode === 'pickup') {
             $actions[] = $this->statusAction('pickup', 'Pronto para retirada', OrderStatus::READY_FOR_PICKUP);
         }
-        if ($status === OrderStatus::PROCESSING && $mode === 'automatic' && ! $hasPendingShippingVerification && ! $waitingForLabelGeneration) {
+        if ($canFulfill && $status === OrderStatus::PROCESSING && $mode === 'automatic' && ! $hasPendingShippingVerification && ! $waitingForLabelGeneration) {
             $snapshot = OrderShipping::snapshot($order);
             $actions[] = Action::make('generateLabel')->label('Gerar etiqueta')->modalHeading('Preparar envio')->schema([
                 Section::make('Entrega contratada')->schema([
@@ -159,7 +195,7 @@ final class ViewOrder extends ViewRecord
             });
             $actions[] = Action::make('storeSettings')->label('Configurações da loja')->color('gray')->url(StoreSettings::getUrl());
         }
-        if (in_array($status, [OrderStatus::PROCESSING, OrderStatus::READY_TO_SHIP], true) && $mode === 'manual') {
+        if ($canFulfill && in_array($status, [OrderStatus::PROCESSING, OrderStatus::READY_TO_SHIP], true) && $mode === 'manual') {
             $actions[] = Action::make('ship')->label('Marcar enviado')->schema([Section::make('Envio manual')->schema([
                 TextInput::make('carrier')->label('Transportadora')->required()->maxLength(120)->default($order->carrier),
                 TextInput::make('tracking_code')->label('Código de rastreio (opcional)')->maxLength(180),
@@ -169,7 +205,7 @@ final class ViewOrder extends ViewRecord
         foreach ($currentShipments as $index => $shipment) {
             $volumeLabel = $currentShipments->count() > 1 ? ' · Volume '.($index + 1).' de '.$currentShipments->count() : '';
 
-            if ($shipment->generated_at && $shipment->status !== ShipmentStatus::CANCELLED) {
+            if ($canFulfill && $shipment->generated_at && $shipment->status !== ShipmentStatus::CANCELLED) {
                 $actions[] = Action::make('open_label_'.$shipment->id)
                     ->label('Abrir / imprimir etiqueta'.$volumeLabel)
                     ->icon('heroicon-o-printer')
@@ -217,16 +253,16 @@ final class ViewOrder extends ViewRecord
                         'Ainda não foi possível confirmar o envio',
                     ));
             }
-            if ($shipment->status === ShipmentStatus::CANCELLED && in_array($status, [OrderStatus::PROCESSING, OrderStatus::READY_TO_SHIP], true)) {
+            if ($canFulfill && $shipment->status === ShipmentStatus::CANCELLED && in_array($status, [OrderStatus::PROCESSING, OrderStatus::READY_TO_SHIP], true)) {
                 $actions[] = Action::make('replace_'.$shipment->id)->label('Preparar novo envio'.$volumeLabel)->requiresConfirmation()->modalDescription('A substituição poderá gerar uma nova compra de frete ao continuar a preparação.')
                     ->action(fn () => $this->perform(fn () => app(PrepareReplacementShipmentAction::class)->execute($shipment, auth()->id()), 'Nova tentativa preparada'));
             }
         }
 
-        if (in_array($status, [OrderStatus::SHIPPED, OrderStatus::READY_FOR_PICKUP], true) && $mode !== 'automatic') {
+        if ($canFulfill && in_array($status, [OrderStatus::SHIPPED, OrderStatus::READY_FOR_PICKUP], true) && $mode !== 'automatic') {
             $actions[] = $this->statusAction('delivered', 'Marcar entregue', OrderStatus::DELIVERED);
         }
-        if ($mode === 'automatic' && in_array($status, [OrderStatus::READY_TO_SHIP, OrderStatus::SHIPPED], true)) {
+        if ($canFulfill && $mode === 'automatic' && in_array($status, [OrderStatus::READY_TO_SHIP, OrderStatus::SHIPPED], true)) {
             $target = $status === OrderStatus::SHIPPED ? OrderStatus::DELIVERED : OrderStatus::SHIPPED;
             $actions[] = Action::make('shippingContingency')->label('Contingência: '.$target->label())->color('warning')->requiresConfirmation()
                 ->schema([Section::make('Intervenção administrativa')->schema([Textarea::make('reason')->label('Justificativa')->required()->minLength(10)->maxLength(1000)])])
@@ -237,6 +273,9 @@ final class ViewOrder extends ViewRecord
             $cancelDescription = 'O pedido será marcado como cancelado. O motivo é opcional.';
             if ($order->payment_status === PaymentStatus::APPROVED) {
                 $cancelDescription .= ' O cancelamento não realiza estorno automático do pagamento.';
+                if ($isPreorder) {
+                    $cancelDescription .= ' A capacidade permanece retida até o registro da resolução financeira externa.';
+                }
             }
             if ($hasActiveShipment) {
                 $cancelDescription .= ' Existe um envio logístico vinculado; cancelar o pedido não cancela automaticamente a etiqueta ou a postagem.';

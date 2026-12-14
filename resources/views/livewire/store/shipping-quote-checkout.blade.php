@@ -1,4 +1,9 @@
 <div class="mx-auto max-w-3xl space-y-6">
+    @if($order->preorder_review_payment_id !== null)
+        <h1 class="store-title">Pedido em análise</h1>
+        <p class="text-store-muted">Pedido {{ $order->number }}</p>
+        <x-store.preorder-payment-review />
+    @else
     <h1 class="store-title">{{ $order->status === \App\Domain\Order\Enums\OrderStatus::CANCELLED ? 'Pedido cancelado' : ($order->payment_status === \App\Domain\Payment\Enums\PaymentStatus::APPROVED ? 'Pedido confirmado' : 'Revise e conclua seu pedido') }}</h1>
     <p class="text-store-muted">Pedido {{ $order->number }} · {{ $order->customer_name }}</p>
     @if($errors->any())<div class="store-cart-error" role="alert">{{ $errors->first() }}</div>@endif
@@ -6,7 +11,11 @@
         <h2 class="font-semibold">Produtos</h2>
         @foreach($order->items as $item)
             <div class="flex justify-between gap-4 border-b border-store-border py-4">
-                <div><p>{{ $item->product_name }}</p><p class="text-sm text-store-muted">{{ $item->variant_name }} {{ $item->variant_value }}</p><p class="text-sm">{{ $item->quantity }} × {{ \App\Support\BrazilianMoney::display($item->unit_price) }}</p></div>
+                 <div><p>{{ $item->product_name }}</p><p class="text-sm text-store-muted">{{ $item->variant_name }} {{ $item->variant_value }}</p><p class="text-sm">{{ $item->quantity }} × {{ \App\Support\BrazilianMoney::display($item->unit_price) }}</p>
+                     @if($order->status !== \App\Domain\Order\Enums\OrderStatus::CANCELLED)
+                         <x-store.preorder-dispatch :date="$item->preorder_dispatch_on" />
+                     @endif
+                 </div>
                 <strong>{{ \App\Support\BrazilianMoney::display($item->total) }}</strong>
             </div>
         @endforeach
@@ -14,10 +23,14 @@
     <section class="rounded-xl border border-store-border bg-white p-6">
         <h2 class="font-semibold">Entrega combinada</h2>
         <p class="mt-3">{{ $order->carrier }} · {{ $order->shipping_name }}</p>
+         <x-store.preparation :days="$order->preparation_days" label="Preparação do pedido" />
+         @if($order->status !== \App\Domain\Order\Enums\OrderStatus::CANCELLED)
+             <x-store.preorder-dispatch :date="$order->preorder_dispatch_on" combined />
+         @endif
         <p class="mt-2 text-store-muted">{{ $order->shipping_description }}</p>
         <p class="mt-2 whitespace-pre-line">{{ $order->latestShippingQuote->instructions }}</p>
         @if($order->address)<p class="mt-4 text-sm">{{ $order->address->street }}, {{ $order->address->number }} · {{ $order->address->city }}/{{ $order->address->state }} · CEP {{ \App\Support\BrazilianData::postalCode($order->address->postal_code) }}</p>@endif
-        <p class="mt-3 text-sm text-store-muted">Cotação válida até {{ $order->latestShippingQuote->expires_at->format('d/m/Y H:i') }}. A reserva inicial de estoque dura 24 horas; após esse prazo, a disponibilidade é conferida novamente.</p>
+         <p class="mt-3 text-sm text-store-muted">Cotação válida até {{ $order->latestShippingQuote->expires_at->format('d/m/Y H:i') }}. {{ $order->hasPreorder() ? 'A reserva inicial dura até 24 horas. A disponibilidade será conferida novamente antes do pagamento.' : 'A reserva inicial de estoque dura 24 horas; após esse prazo, a disponibilidade é conferida novamente.' }}</p>
     </section>
     <section class="rounded-xl border border-store-border bg-white p-6">
         <dl class="space-y-3">
@@ -45,4 +58,5 @@
             <p class="mt-5 text-store-red">Este pedido não está disponível para pagamento. Entre em contato com a loja.</p>
         @endif
     </section>
+    @endif
 </div>

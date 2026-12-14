@@ -47,16 +47,17 @@ A avaliação parte dos prints desktop/mobile e do formulário administrativo fo
 |---|---|---|---|---|
 | CFG-01 | Corrigir cadastro e preço de apresentação | P0 | Pendente de conferência | Decisão comercial; configuração não verificada |
 | DEV-01 | Disponibilidade Em breve | P0 | Implementado — aguardando validação | Enum, admin, carrinho/checkout e testes no código (AUD-01) |
-| DEV-02 | Melhorar apresentação da galeria de produto | P0 | Escopo essencial implementado — aguardando validação visual | `product-gallery.blade.php`, CSS e testes; sem zoom/lightbox |
+| DEV-02 | Melhorar apresentação da galeria de produto | P0 | Escopo essencial implementado — aguardando validação visual | `product-gallery.blade.php`, CSS e testes |
+| DEV-02B | Zoom e visualização ampliada da galeria | P2 | Implementado e testado em Chromium; validação em aparelhos físicos pendente | Componente compartilhado pelos cinco templates |
 | DEV-03 | Tabela de medidas | P0 | Implementado — aguardando validação e medidas reais | Migration, admin, exibição e testes (AUD-01) |
 | DEV-08A | Edição administrativa do Quem somos | P1 | Implementado — testes automatizados aprovados; validação operacional pendente | Tabela `institutional_pages`, editor no grupo Conteúdo da loja e fallback em `config/storefront.php` |
 | DEV-08B | Política de trocas e devoluções | P1 | Implementado — testes automatizados aprovados; conteúdo definitivo pendente | Página `/politica-de-trocas-e-devolucoes`, editor no grupo Conteúdo da loja e links nos rodapés/checkout |
-| DEV-08C | Política de privacidade | P1 | Não implementado | Página/editor inexistentes |
-| DEV-08D | Cookies e consentimento | P1 | Não implementado | Sem aviso/consentimento no storefront |
-| DEV-04 | Avise-me no lançamento | P1 | Não implementado | Depende de DEV-01 (implementado) e de decisões de privacidade |
-| DEV-05 | Modalidade de pré-venda | P1, bloqueador antes de receber pré-vendas | Não implementado | Depende de DEV-06 |
-| DEV-06 | Prazo de produção e expedição | P1, bloqueador antes de vender sob encomenda | Parcialmente implementado | Só preparação para retirada e transporte; sem prazo de produção |
-| CFG-02 | Personalizar textos institucionais | P1 | Parcialmente implementado | Quem somos e política de trocas/devoluções editáveis (DEV-08A/B) e contato existem; privacidade/cookies dependem de DEV-08C–D |
+| DEV-08C | Política de privacidade | P1 | Implementado — testes automatizados aprovados; conteúdo definitivo pendente | Página `/politica-de-privacidade`, editor reutilizando `institutional_pages` e links nos rodapés/cadastro/checkout/aviso |
+| DEV-08D | Cookies e consentimento | P1 | Implementado — testes automatizados aprovados; categorias opcionais futuras | Aviso compartilhado, preferência versionada, gerenciamento no rodapé e editor no grupo Conteúdo da loja |
+| DEV-04 | Avise-me no lançamento | P1 | Implementado e testado; configuração e homologação pendentes | Aprovar retenção/privacidade; validar e-mail e fila |
+| DEV-05 | Modalidade de pré-venda | P1 | Implementado; homologação comercial pendente | Capacidade, Asaas, cotação e revisão financeira testados em ambiente isolado |
+| DEV-06 | Prazo de produção e expedição | P1 | Escopo de lançamento implementado; configuração e homologação pendentes | Configurar prazos reais; retirada com produção no backlog futuro |
+| CFG-02 | Personalizar textos institucionais | P1 | Recursos implementados; textos definitivos pendentes | Quem somos, trocas/devoluções e privacidade editáveis (DEV-08A/B/C), aviso de cookies configurável (DEV-08D) e contato existem |
 | CFG-03A | Conteúdo do pré-lançamento | P1 | Recursos disponíveis; configuração não verificada | Banners, catálogo, identidade e contato |
 | CFG-03B | Configuração comercial | P1 | Recursos disponíveis; configuração não verificada | Preços, estoque, pagamento e frete |
 | QA-01A | Homologação do pré-lançamento | P0/P1 | Aguardando execução e homologação | Suíte existe; execução não comprovada |
@@ -71,14 +72,16 @@ A avaliação parte dos prints desktop/mobile e do formulário administrativo fo
 ### 3.1 Situação consolidada após AUD-01
 
 - **DEV-01:** implementado, aguardando validação.
-- **DEV-02:** escopo essencial implementado, aguardando validação visual. Zoom/lightbox e imagens por variante ficam como melhorias opcionais.
+- **DEV-02:** escopo essencial implementado, aguardando validação visual. Zoom/lightbox implementados em DEV-02B; imagens por variante ficam fora do escopo.
 - **DEV-03:** implementado, aguardando validação e cadastro das medidas reais.
-- **DEV-04:** não implementado.
-- **DEV-05:** não implementado.
-- **DEV-06:** parcialmente implementado.
+- **DEV-04:** implementado e testado, inclusive disputa de cadastro e envio no MySQL; privacidade, e-mail/fila e homologação pendentes.
+- **DEV-05:** capacidade de pré-venda separada do estoque, snapshots e tratamento de pagamento tardio implementados. Falta homologação comercial.
+- **DEV-06:** escopo de lançamento implementado e testado para entrega e cotação; falta configuração e homologação. Retirada com produção é uma evolução futura.
 - **DEV-08A:** implementado, com testes automatizados; validação operacional do conteúdo real continua pendente.
 - **DEV-08B:** implementado, com testes automatizados; página pública, editor e links nos rodapés/checkout; conteúdo definitivo depende do responsável comercial.
-- **CFG-02:** parcialmente implementado; os editores de Quem somos (DEV-08A) e de trocas/devoluções (DEV-08B) existem; privacidade e cookies dependem de DEV-08C–D.
+- **DEV-08C:** implementado, com testes automatizados; página pública editável, SEO, estado neutro sem conteúdo e links nos cinco templates, cadastro, checkout e aviso de cookies; texto definitivo depende do responsável pelo tratamento de dados.
+- **DEV-08D:** implementado, com testes automatizados; aviso compartilhado, ciência versionada por cookie criptografado, gerenciamento no rodapé e editor administrativo. Nenhum rastreamento opcional foi instalado; categorias opcionais ficam preparadas para integração futura.
+- **CFG-02:** recursos implementados (DEV-08A–D); falta aplicar os textos definitivos aprovados pelo responsável em Quem somos, trocas/devoluções, privacidade e aviso de cookies.
 - **CFG-03:** recursos disponíveis, configuração efetiva não verificada.
 - **QA-01A:** aguardando execução e homologação.
 
@@ -126,7 +129,7 @@ Nos prints, o título já não menciona Essential, mas a descrição ainda cont�
 - [x] Ajustar filtros, serialização, validações, estados derivados e dados estruturados de disponibilidade, quando existentes. Não marcar como disponível para compra enquanto não estiver. (Dados estruturados: `COMING_SOON` → `OutOfStock`.)
 - [x] Diferenciar Em breve de Indisponível em todo o fluxo. Preservar regras atuais dos produtos já cadastrados.
 
-**Observação de SEO:** `ON_DEMAND` (Sob encomenda) é mapeado como `PreOrder` em dados estruturados; isso não deve ser confundido com a modalidade Pré-venda (DEV-05), que não existe.
+**Observação de SEO:** `PreOrder` identifica apenas a pré-venda efetivamente comprável; ofertas bloqueadas são `OutOfStock`.
 
 #### Critérios de aceitação
 
@@ -144,13 +147,13 @@ Nos prints, o título já não menciona Essential, mas a descrição ainda cont�
 
 **Objetivo:** aumentar a presença visual do produto sem mudar o tema ou cortar a arte.
 
-**Situação (AUD-01):** escopo essencial implementado — aguardando validação visual. O componente usa `object-contain`, miniaturas com troca por Alpine, `lazy loading`, foco/aria e dimensões responsivas; o dimensionamento foi ajustado em CSS. **Não há zoom/lightbox nem imagem por variante** (ver “Backlog futuro”). A validação com capturas reais em desktop/mobile ainda não foi registrada.
+**Situação:** escopo essencial implementado. O componente usa `object-contain`, miniaturas com troca por Alpine, `lazy loading`, foco/aria e dimensões responsivas. A DEV-02B acrescenta zoom e visualização ampliada, sem imagem por variante. A validação visual com o catálogo real permanece pendente.
 
 - [ ] Inspecionar o arquivo original e a renderização real; identificar se o espaço vazio está na imagem ou no layout.
 - [ ] Rever restrições de largura/altura, padding, proporção e comportamento responsivo da galeria no tema selecionado.
 - [ ] Priorizar preservar a proporção original da imagem, sem deformação, com ajuste equivalente a `object-fit: contain` quando apropriado. Evitar recortes automáticos de estampas e rostos; não impor uma proporção universal que prejudique outros tipos de produto.
 - [ ] Aproveitar melhor o espaço da coluna no desktop e a largura disponível no mobile. Não eliminar margens úteis nem prejudicar a coluna comercial.
-- [x] Preservar imagem principal, miniaturas, ordenação, troca de fotos e eventual zoom/lightbox existente. (Não existia zoom/lightbox; ver “Backlog futuro”.)
+- [x] Preservar imagem principal, miniaturas, ordenação e troca de fotos ao acrescentar zoom e visualização ampliada (DEV-02B).
 - [ ] Se existir suporte para associar foto à variação, validar a troca pela cor; não criar essa associação sem necessidade identificada. (Não existe associação; imagem por variante fica no “Backlog futuro”.)
 - [ ] Verificar formatos horizontal, vertical e quadrado, fotos únicas e múltiplas, placeholders, imagens ausentes e arquivos WebP/JPG/PNG.
 - [ ] Evitar download desnecessário de imagens grandes; aproveitar otimizações, lazy loading, dimensões e atributos responsivos existentes.
@@ -184,7 +187,7 @@ Nos prints, o título já não menciona Essential, mas a descrição ainda cont�
 
 **Decisão:** o tema atual foi escolhido pelo proprietário e deve ser mantido. A melhoria é de conteúdo/configuração, não de identidade visual estrutural.
 
-**Situação (AUD-01 + DEV-08A + DEV-08B):** parcialmente implementado. `/quem-somos` e `/contato` já existem; o Quem somos agora é editável no painel (título, conteúdo rico e SEO) com fallback para `config/storefront.php` enquanto não houver conteúdo personalizado. A política de trocas e devoluções também possui editor e página pública, mas o texto definitivo ainda depende do responsável comercial. Ainda não há páginas de privacidade nem aviso/consentimento de cookies.
+**Situação (AUD-01 + DEV-08A–D):** recursos implementados, textos definitivos pendentes. `/quem-somos` e `/contato` existem; o Quem somos é editável no painel (título, conteúdo rico e SEO) com fallback para `config/storefront.php`. As políticas de trocas/devoluções e de privacidade possuem editor e página pública, e o aviso de cookies é configurável. Os textos aprovados pelo responsável ainda precisam ser cadastrados e revisados.
 
 | Local | Texto atual observado/identificado | Sugestão para NOKTAR |
 |---|---|---|
@@ -212,15 +215,15 @@ Texto de rodapé sugerido:
 
 - **DEV-08A — Edição administrativa do Quem somos.** Implementado: o conteúdo deixa de depender apenas de `config/storefront.php` e passa a ser editável no painel, preservando o tema e o isolamento por loja. O fallback estático permanece enquanto não houver registro personalizado. Falta validar o conteúdo real com o responsável.
 - **DEV-08B — Política de trocas e devoluções.** Implementado: página pública `/politica-de-trocas-e-devolucoes`, editor no grupo Conteúdo da loja reutilizando `institutional_pages`, SEO e estado neutro enquanto não houver conteúdo. Links no rodapé dos cinco templates e no checkout (abre em nova aba sem perder os dados preenchidos). Falta cadastrar o texto definitivo aprovado pelo responsável, incluindo arrependimento, defeitos, prazos, custos, reembolso, atendimento e produtos sob encomenda/pré-venda; não inventar prazos nem condições.
-- **DEV-08C — Política de privacidade.** Página pública e conteúdo administrável com base legal e tratamento de dados definidos pelo responsável.
-- **DEV-08D — Cookies e consentimento.** Aviso, aceitação/rejeição e revogação; controle efetivo de recursos opcionais, caso venham a existir. Sem rastreamento opcional implementado, o controle é dispensável, mas o aviso/registro de consentimento continua pendente.
+- **DEV-08C — Política de privacidade.** Implementado: página pública `/politica-de-privacidade`, editor no grupo Conteúdo da loja reutilizando `institutional_pages`, SEO, data de atualização, sanitização e estado neutro sem conteúdo. Links no rodapé dos cinco templates, cadastro, checkout e aviso de cookies. Falta preencher o texto definitivo com identificação do responsável, dados, finalidades, bases legais, compartilhamento, serviços reais, cookies, retenção, direitos e canais; não inventar tratamentos ou fornecedores.
+- **DEV-08D — Cookies e consentimento.** Implementado: aviso compartilhado pelos cinco templates, link para a política, ciência/gerenciamento no rodapé, preferência versionada em cookie criptografado com validade de 180 dias e editor administrativo de título/mensagem/categorias. Apenas cookies estritamente necessários estão ativos; aceitar/rejeitar/personalizar ficam preparados para categorias opcionais futuras. Nenhuma integração de Analytics, Pixel ou Tag Manager foi instalada.
 - **CFG-02 — Configuração dos textos institucionais.** Aplicar os textos aprovados nos locais configuráveis após a existência dos recursos acima; não criar novo sistema de temas.
 
 ### DEV-04 — Captação de interessados: Avise-me no lançamento
 
 **Objetivo:** transformar o tráfego do Reel e do carrossel em interessados reais antes da abertura da venda.
 
-**Situação (AUD-01):** não implementado. Não há tabela, rota, formulário, painel administrativo nem mecanismo de envio; o produto Em breve exibe apenas texto informativo.
+**Situação atual:** formulário, deduplicação, cancelamento, painel, CSV autorizado e disparo manual com fila implementados. Aguardam política/retenção aprovada, transporte configurado e homologação. Ver [regras operacionais](docs/commercial-launch.md).
 
 #### Experiência pública
 
@@ -249,7 +252,7 @@ Texto de rodapé sugerido:
 
 **Objetivo:** vender antecipadamente durante uma janela definida e planejar produção em lote, com informação transparente ao comprador.
 
-**Situação (AUD-01):** não implementado. O enum de disponibilidade só possui `immediate`, `on_demand`, `unavailable` e `coming_soon`; não há janela, capacidade, snapshot de pré-venda nem fluxo de checkout específico. **Depende da DEV-06.**
+**Situação atual:** implementado, aguardando configuração e homologação. A capacidade é independente do estoque, compartilhada por produto e validada em concorrência no MySQL. O Asaas não libera a operação se o pagamento tardio não puder recuperar capacidade. Ver [regras e procedimento](docs/commercial-launch.md#dev-05-pré-venda).
 
 **Importante:** a pré-venda é diferente de Em breve (não vende), Sob encomenda (pedido individual com prazo de produção) e Disponibilidade imediata (estoque pronto). Não tratar pré-venda apenas como etiqueta visual.
 
@@ -290,7 +293,7 @@ Texto de rodapé sugerido:
 
 **Objetivo:** informar prazo realista para produção sob encomenda e pré-venda, separado do prazo da transportadora.
 
-**Situação (AUD-01):** parcialmente implementado. Existe `local_pickup.ready_days` (preparação para retirada), prazo de transporte por cotação/frete e `orders.estimated_days`; **não existe prazo de produção por produto/variante, exibição separada no produto/carrinho/checkout nem snapshot de prazo de produção no pedido**.
+**Situação atual:** escopo de lançamento implementado para entrega e cotação assistida; pedidos legados preservados. Configuração comercial e homologação pendentes. Retirada com preparação positiva permanece fora do escopo.
 
 - [ ] Inspecionar como o sistema já calcula disponibilidade, expedição, frete e entrega. Reutilizar recursos existentes.
 - [ ] Permitir configuração do prazo de produção por produto/modalidade, ou por variação quando a necessidade for real. Diferenciar prazo em dias úteis/corridos e data fixa de expedição na pré-venda.
@@ -393,35 +396,36 @@ Executar cenários aplicáveis às tarefas implementadas. Registrar evidência e
 
 - [x] DEV-08A — edição administrativa do Quem somos implementada; validação operacional do conteúdo real pendente.
 - [x] DEV-08B — política de trocas e devoluções implementada; texto definitivo aprovado pelo responsável ainda pendente.
-- [ ] DEV-08C — política de privacidade.
-- [ ] DEV-08D — cookies e consentimento.
-- [ ] DEV-04 — avise-me no lançamento.
+- [x] DEV-08C — política de privacidade implementada; texto definitivo aprovado pelo responsável ainda pendente.
+- [x] DEV-08D — cookies e consentimento implementados; categorias opcionais futuras dependem de integração real.
+- [ ] DEV-04 — avise-me no lançamento (código e testes prontos; configuração e homologação pendentes).
 - [ ] CFG-02 — configuração dos textos institucionais (após DEV-08A–D).
 - [ ] CFG-03A — preparação do conteúdo do pré-lançamento.
 - [ ] QA-01A — homologação do pré-lançamento.
 
 ### Etapa 3 — Preparação para vendas reais
 
-- [ ] DEV-06 — prazo de produção e expedição.
-- [ ] DEV-05 — modalidade de pré-venda.
+- [x] DEV-06 — escopo do lançamento implementado para entrega/cotação; configurar e homologar em CFG-03B / QA-01B.
+- [x] DEV-05 — modalidade de pré-venda implementada; configurar e homologar em CFG-03B / QA-01B.
 - [ ] CFG-03B — configuração comercial, preços, estoque, pagamento e frete.
 - [ ] QA-01B — homologação comercial.
 
-> **Dependência preservada:** DEV-05 depende de DEV-06. Sem prazo de produção definido, a pré-venda não deve ser liberada.
+> **CFG-03B:** desativar **Retirada** em Configurações → Meios de Entrega na NOKTAR. Outras instalações mantêm a escolha e `local_pickup.ready_days`. Configurar a previsão real de expedição e a capacidade antes de abrir a pré-venda.
 
 ### Dependências e impedimentos restantes
 
 - **Pré-lançamento (teaser):** depende de validar DEV-01/DEV-02/DEV-03 e do conteúdo mínimo de CFG-03A; não depende de DEV-04/DEV-05/DEV-06.
-- **Vendas reais:** dependem de DEV-05, DEV-06, CFG-03B e das políticas institucionais (DEV-08B implementado, com texto definitivo pendente; DEV-08C/D pendentes).
-- **Captação (DEV-04):** depende de decisões de privacidade (DEV-08C/DEV-08D) e da definição do canal de envio.
+- **Vendas reais:** dependem de DEV-05, DEV-06, CFG-03B e das políticas institucionais (DEV-08B/08C/08D implementados, com textos definitivos pendentes).
+- **Captação (DEV-04):** usa a política de privacidade existente e a fila/e-mail Laravel; falta aprovar retenção e validar a configuração de envio.
 - **Ambiente:** configuração efetiva (CFG-03) e medidas reais (DEV-03) não podem ser declaradas verificadas sem acesso ao ambiente de produção; nenhum teste foi executado nesta consolidação.
-- **Divergência conhecida:** `ON_DEMAND` mapeado como `PreOrder` em dados estruturados não equivale à modalidade Pré-venda.
+- **SEO:** `ON_DEMAND` não é mais marcado como `PreOrder`; oferta bloqueada é `OutOfStock`.
 
 ## 9. Backlog futuro (evolução pós-lançamento)
 
+- **DEV-06-F1 — Retirada de produtos com preparação positiva.** Definir a relação entre o prazo de produção e `local_pickup.ready_days` antes de habilitar. Não é necessário para a NOKTAR.
+
 Itens não essenciais ao lançamento. Preservam os requisitos originais e não foram excluídos definitivamente.
 
-- **DEV-02-F1 — Zoom/lightbox da galeria.** Ampliação e visualização detalhada das imagens, mantendo proporção, acessibilidade e navegação por teclado.
 - **DEV-02-F2 — Imagens por variante.** Associar foto à cor/variação e trocar a imagem conforme a seleção. Só criar quando houver necessidade real e conjunto de fotos por variante (requisito original condicionado).
 - **DEV-04-F1 — Envio automático do avise-me.** Automação do disparo, deduplicação, tratamento de falhas e registro de envio; a primeira versão prevê controle manual.
 - **DEV-03-F1 — Tabelas de medidas reutilizáveis.** Modelo compartilhado entre produtos; exige nova decisão, pois a entrega atual adotou tabela por produto, sem módulo compartilhado.
@@ -457,5 +461,6 @@ Para outras tarefas, substituir o ID e as referências específicas. Não solici
 | 12/12/2026 | DOC-01 reorganizou o backlog em etapas, criou DEV-08A–D e CFG-03A/B, moveu zoom/lightbox, imagens por variante e demais itens não essenciais para o backlog futuro, preservando os requisitos originais. |
 | 13/12/2026 | DEV-08A implementada: tabela `institutional_pages` com chave estável, editor de Quem somos no grupo Conteúdo da loja, sanitização compartilhada e fallback do conteúdo estático; testes automatizados executados. |
 | 13/12/2026 | DEV-08B implementada: política de trocas e devoluções com página pública, editor reutilizando `institutional_pages`, sanitização, estado neutro sem conteúdo, links nos rodapés dos cinco templates e no checkout; testes direcionados executados. Texto definitivo e homologação comercial continuam pendentes. |
+| 13/12/2026 | DEV-08C/DEV-08D implementadas: política de privacidade editável e aviso de cookies compartilhado, com preferência versionada em cookie criptografado, gerenciamento no rodapé, links no cadastro/checkout e testes automatizados. Nenhum rastreamento opcional foi instalado; textos definitivos seguem pendentes em CFG-02. |
 
 **Princípio de execução:** melhorar o que impacta a experiência e viabiliza a venda, sem criar novas demandas técnicas desnecessárias. O objetivo é lançar a NOKTAR com segurança e rentabilidade, preservando a plataforma existente.

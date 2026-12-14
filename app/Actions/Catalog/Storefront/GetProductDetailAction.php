@@ -22,7 +22,9 @@ final class GetProductDetailAction
         $quoteMessage = fn (?ProductVariant $variant = null): string => "Olá! Tenho interesse neste produto:\n\n{$product->name}"
             .($variant ? "\n{$variant->name}: {$variant->value}" : '')
             ."\n\n{$url}\n\nGostaria de mais informações e de uma cotação.";
-        $variantQuoteUrls = $product->whatsapp_quote_enabled && $product->availability !== ProductAvailability::COMING_SOON
+        $purchase = app(GetProductPurchaseDataAction::class)->execute($product);
+        $canQuote = $product->whatsapp_quote_enabled && ! $purchase['isPreorder'] && $product->availability !== ProductAvailability::COMING_SOON;
+        $variantQuoteUrls = $canQuote
             ? $product->variants->where('is_active', true)->mapWithKeys(fn (ProductVariant $variant): array => [
                 $variant->id => Links::whatsapp($settings?->whatsapp, $quoteMessage($variant)),
             ])->filter()->all()
@@ -32,10 +34,10 @@ final class GetProductDetailAction
             'product' => $product,
             'related' => $this->products->query()->where('category_id', $product->category_id)->whereKeyNot($product->id)->latest()->limit(4)->get(),
             'youtubeEmbed' => Links::youtube($product->youtube_url),
-            'quoteUrl' => $product->whatsapp_quote_enabled && $product->availability !== ProductAvailability::COMING_SOON && $product->variants->where('is_active', true)->isEmpty()
+            'quoteUrl' => $canQuote && $product->variants->where('is_active', true)->isEmpty()
                 ? Links::whatsapp($settings?->whatsapp, $quoteMessage()) : null,
             'variantQuoteUrls' => $variantQuoteUrls,
-            'structuredData' => ProductMetadata::make($product, $url),
+            'structuredData' => ProductMetadata::make($product, $url, $purchase),
         ];
     }
 }

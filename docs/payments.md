@@ -13,6 +13,8 @@ Estado do repositório em 21/10/2026. Código implementado, **homologação de p
 
 ## Segurança e reservas
 
+DEV-06 grava preparação antes da cobrança. Na DEV-05, pagamento tardio tenta recuperar capacidade de forma transacional; se não puder, `needs_review` e o bloqueio no pedido separam recebimento financeiro de autorização operacional. Veja o [procedimento de resolução](commercial-launch.md#dev-05-pré-venda).
+
 1. `PayOrderAction` cria um `Payment` PENDING com uma operação local, segura a reserva `payment_hold=true`, grava a intenção e chama o provider **fora de transação SQL**.
 2. Timeout, HTTP 5xx, rate limit ou resposta inconclusiva deixam a cobrança e o estoque pendentes; NÃO é feito retry automático do POST Asaas, pois não há garantia oficial documentada de idempotência nessa criação. Caso remoto confirmado pelo webhook pode recuperar a intenção local.
 3. Uma rejeição de validação definitivamente sem checkout libera reserva; nenhum segredo ou payload de cliente é exibido na loja ou registrado em log.

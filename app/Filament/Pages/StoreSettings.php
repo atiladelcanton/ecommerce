@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Actions\Settings\UpdateStoreSettingsAction;
+use App\Domain\Access\AdminPermissions;
 use App\Domain\Settings\Models\StoreSetting;
 use App\Filament\Support\CatalogForm;
 use Filament\Forms\Components\ColorPicker;
@@ -13,7 +14,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use App\Domain\Access\AdminPermissions;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -107,6 +107,8 @@ final class StoreSettings extends Page
                 ]),
             Section::make('Frete')->schema([
                 TextInput::make('shipping_origin_zip_code')->label('CEP de origem')->maxLength(9)->placeholder('00000-000'),
+                TextInput::make('preparation_days')->label('Prazo padrão de preparação (dias úteis)')->integer()->minValue(0)->maxValue(365)
+                    ->helperText('Contado após a confirmação do pagamento. Não inclui transporte. Vazio significa não configurado; zero significa sem preparação.'),
             ]),
         ]);
     }

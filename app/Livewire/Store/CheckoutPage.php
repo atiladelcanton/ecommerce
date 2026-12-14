@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\Livewire\Store;
 
 use App\Actions\Address\LookupPostalCodeAction;
-use App\Actions\Customer\CreateCustomerAddressAction;
-use App\Actions\Coupon\QuoteCouponAction;
 use App\Actions\Cart\GetCartAction;
-use App\Support\CheckoutCoupon;
+use App\Actions\Coupon\QuoteCouponAction;
+use App\Actions\Customer\CreateCustomerAddressAction;
+use App\Actions\Order\CheckoutPreparationReview;
 use App\Actions\Order\CreateInitialOrderAction;
 use App\Actions\Order\GetCheckoutSummaryAction;
 use App\Actions\Order\GetCheckoutTokenAction;
 use App\Actions\Order\ValidateCheckoutData;
 use App\Domain\Address\Exceptions\PostalCodeLookupFailed;
 use App\Domain\Customer\Models\CustomerAddress;
+use App\Support\CheckoutCoupon;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +26,9 @@ final class CheckoutPage extends Component
 {
     #[Locked]
     public string $checkoutToken;
+
+    #[Locked]
+    public string $reviewedPreparation = '';
 
     public ?string $postalCodeMessage = null;
 
@@ -183,7 +187,9 @@ final class CheckoutPage extends Component
             }
         }
 
-        $order = $requestFreight ? $action->requestShippingQuote($this->form, $this->checkoutToken) : $action->execute($this->form, $this->checkoutToken);
+        $order = $requestFreight
+            ? $action->requestShippingQuote($this->form, $this->checkoutToken, $this->reviewedPreparation)
+            : $action->execute($this->form, $this->checkoutToken, $this->reviewedPreparation);
 
         if ($customer && $this->addressChoice === 'new' && $this->saveNewAddress) {
             $createAddress->execute($customer, array_merge($this->form, [
@@ -198,12 +204,15 @@ final class CheckoutPage extends Component
 
     public function render(): View
     {
+        $summary = app(GetCheckoutSummaryAction::class)->execute(
+            is_string($this->form['postal_code'] ?? null) ? $this->form['postal_code'] : '',
+            is_string($this->form['shipping_option'] ?? null) ? $this->form['shipping_option'] : '',
+            app(CheckoutCoupon::class)->get($this->checkoutToken),
+        );
+        $this->reviewedPreparation = CheckoutPreparationReview::fingerprint($summary['cart']);
+
         return view('livewire.store.checkout-page', [
-            'summary' => app(GetCheckoutSummaryAction::class)->execute(
-                is_string($this->form['postal_code'] ?? null) ? $this->form['postal_code'] : '',
-                is_string($this->form['shipping_option'] ?? null) ? $this->form['shipping_option'] : '',
-                app(CheckoutCoupon::class)->get($this->checkoutToken),
-            ),
+            'summary' => $summary,
             'states' => ValidateCheckoutData::STATES,
         ]);
     }

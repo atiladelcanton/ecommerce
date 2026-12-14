@@ -21,6 +21,8 @@ final class OrderItem extends Model
         'unit_price',
         'variant_attributes_snapshot', 'shipping_measurements_snapshot',
         'quantity',
+        'preparation_days',
+        'availability_snapshot', 'preorder_dispatch_on',
         'total',
     ];
 
@@ -31,6 +33,8 @@ final class OrderItem extends Model
             'unit_price' => 'integer',
             'variant_attributes_snapshot' => 'array', 'shipping_measurements_snapshot' => 'array',
             'quantity' => 'integer',
+            'preparation_days' => 'integer',
+            'preorder_dispatch_on' => 'immutable_date',
             'total' => 'integer',
         ];
     }

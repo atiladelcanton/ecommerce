@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Payment;
 
-use App\Domain\Order\Models\Order;
 use App\Actions\Coupon\ManageCouponUsageAction;
+use App\Domain\Order\Models\Order;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\PaymentIntegration;
@@ -29,12 +29,14 @@ final class ReconcileAsaasPaymentAction
 
         if (str_starts_with($payment->external_id, 'initiating-')) {
             $this->flag($payment, 'Criação Asaas inconclusiva: conferir checkout no painel Asaas.');
+
             return;
         }
 
         $integration = PaymentIntegration::query()->find($payment->payment_integration_id);
         if ($integration === null || $integration->provider !== 'asaas' || $integration->environment !== $payment->environment || $integration->accessToken() === '') {
             $this->flag($payment, 'Integração Asaas do pagamento não está disponível para conciliação.');
+
             return;
         }
 
@@ -52,6 +54,7 @@ final class ReconcileAsaasPaymentAction
                 'payment_id' => $payment->id, 'http_status' => $response->status(),
             ]);
             $payment->update(['last_checked_at' => now()]);
+
             return; // Keep reservation. Never guess status on API failure.
         }
 
@@ -59,29 +62,34 @@ final class ReconcileAsaasPaymentAction
         if (! is_array($body) || ! is_array($body['data'] ?? null)) {
             Log::warning('Asaas payment reconciliation returned unexpected response.', ['payment_id' => $payment->id]);
             $payment->update(['last_checked_at' => now()]);
+
             return;
         }
 
         $rows = $body['data'];
         if (($body['hasMore'] ?? false) === true || count($rows) > 1) {
             $this->flag($payment, 'Múltiplas cobranças vinculadas ao checkout Asaas: conferência financeira necessária.');
+
             return; // Installments/multiple transactions require separate validation.
         }
 
         if ($rows === []) {
             $payment->update(['last_checked_at' => now()]);
+
             return;
         }
 
         $row = $rows[0];
         if (! is_array($row)) {
             $this->flag($payment, 'Resposta de conciliação Asaas inválida.');
+
             return;
         }
 
         $checkout = $row['checkoutSession'] ?? null;
         if ($checkout !== null && $checkout !== $payment->external_id) {
             $this->flag($payment, 'Checkout da cobrança retornada diverge do pedido.');
+
             return;
         }
 
@@ -89,6 +97,7 @@ final class ReconcileAsaasPaymentAction
         $reference = $row['externalReference'] ?? null;
         if ($order === null || ($reference !== null && $reference !== $order->number)) {
             $this->flag($payment, 'Referência financeira do Asaas diverge do pedido.');
+
             return;
         }
 
@@ -97,6 +106,7 @@ final class ReconcileAsaasPaymentAction
         $amount = is_string($rawValue) ? AsaasGateway::cents($rawValue) : null;
         if ($amount === null || $amount !== $payment->amount_cents || $order->total_cents !== $payment->amount_cents) {
             $this->flag($payment, 'Valor da cobrança Asaas diverge do pedido; não aprovar automaticamente.');
+
             return;
         }
 
@@ -104,28 +114,48 @@ final class ReconcileAsaasPaymentAction
         if (! in_array($status, ['CONFIRMED', 'RECEIVED'], true)) {
             if (in_array($status, ['REFUNDED', 'CHARGEBACK_REQUESTED', 'CHARGEBACK_DISPUTE'], true)) {
                 $this->flag($payment, 'Estorno ou contestação no Asaas: conferir pedido manualmente.');
+
                 return;
             }
             $payment->update(['provider_status' => is_string($status) ? $status : null, 'last_checked_at' => now()]);
+
             return;
         }
 
-        DB::transaction(function () use ($payment, $order, $status): void {
+        DB::transaction(function () use ($payment, $order, $status, $amount): void {
             $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
             $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             if ($lockedPayment->status !== PaymentStatus::PENDING) {
                 return;
             }
+            if ($amount !== $lockedPayment->amount_cents || $lockedPayment->amount_cents !== $lockedOrder->total_cents) {
+                $this->flag($lockedPayment, 'Valor da cobrança Asaas diverge do pedido; não aprovar automaticamente.');
+
+                return;
+            }
+            $approval = app(HandleApprovedPaymentAction::class);
             if ($lockedOrder->payments()->whereKeyNot($lockedPayment->id)->where('status', PaymentStatus::APPROVED->value)->exists()) {
-                $this->flag($lockedPayment, 'Pagamento adicional identificado: conferência de estorno necessária.');
+                $reason = 'Pagamento adicional identificado: conferência de estorno necessária.';
+                if ($lockedOrder->hasPreorder()) {
+                    $lockedPayment->update(['provider_status' => $status, 'last_checked_at' => now()]);
+                    $approval->recordPreorderReview($lockedOrder, $lockedPayment, $reason);
+                } else {
+                    $this->flag($lockedPayment, $reason);
+                }
+
                 return;
             }
             try {
-                // Nested transaction savepoint protects against partial stock consumption.
-                DB::transaction(fn () => app(HandleApprovedPaymentAction::class)->execute($lockedOrder, $lockedPayment));
-                $lockedPayment->update(['provider_status' => $status, 'last_checked_at' => now()]);
+                $approval->execute($lockedOrder, $lockedPayment);
+                $lockedPayment->update(['provider_status' => $status, 'last_checked_at' => now(), 'needs_review' => false, 'review_reason' => null]);
                 Log::info('Asaas payment reconciled as approved.', ['order_id' => $lockedOrder->id, 'payment_id' => $lockedPayment->id]);
-            } catch (ValidationException $exception) {
+            } catch (ValidationException) {
+                if ($lockedOrder->hasPreorder()) {
+                    $lockedPayment->update(['provider_status' => $status, 'last_checked_at' => now()]);
+                    $approval->recordPreorderReview($lockedOrder, $lockedPayment, 'Pagamento recebido, mas a pré-venda não pôde ser confirmada.');
+
+                    return;
+                }
                 $lockedPayment->update(['status' => PaymentStatus::APPROVED, 'provider_status' => $status, 'last_checked_at' => now()]);
                 $lockedOrder->update(['payment_status' => PaymentStatus::APPROVED]);
                 app(ManageCouponUsageAction::class)->consume($lockedOrder);

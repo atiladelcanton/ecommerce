@@ -183,9 +183,33 @@ Na página do produto, **Tabela de medidas** aparece recolhida perto das opçõe
 Na seção **Disponibilidade**:
 
 - **Disponibilidade imediata:** produto para venda com entrega conforme estoque e frete.
-- **Sob encomenda:** vendido sob essa condição; confirme os prazos e a forma de atendimento com o cliente.
+- **Sob encomenda:** exige prazo efetivo maior que zero. Sem ele, o produto não pode ser comprado, mesmo se já estiver em um carrinho.
 - **Indisponível:** não permite comprar enquanto estiver nessa condição.
+- **Pré-venda:** vende durante um período definido, para expedição em data prevista. O limite da pré-venda é separado do estoque físico.
 - **Em breve:** mantém o produto ativo, público e acessível pela página, mas não permite compra. A loja mostra “Lançamento em breve”, mantém preço e variações informativas visíveis e não cria estoque nem reserva. A seleção de variação não é necessária para consultar a página; cotação pelo WhatsApp também fica oculta enquanto estiver Em breve. Para abrir a venda, edite a disponibilidade para **Disponibilidade imediata** ou **Sob encomenda** somente quando o produto puder ser comercializado.
+
+### Cadastrar uma pré-venda
+
+1. Em **Catálogo → Produtos**, crie ou edite o produto. Em **Disponibilidade**, selecione **Pré-venda**.
+2. Informe a **Data prevista de expedição**. Se quiser delimitar a venda, preencha **Início da pré-venda** e/ou **Fim da pré-venda** no fuso exibido. Quando ambos forem preenchidos, o fim deve ser posterior ao início. A expedição não inclui o prazo da transportadora.
+3. Informe o **Limite de unidades da pré-venda** para o lote (por exemplo, 40 unidades no total, somando tamanhos e cores). Só marque **Pré-venda sem limite de unidades** quando a loja puder atender sem limite. Não use o campo Estoque para controlar esse lote.
+4. Confira preço, variações e embalagem. Salve e confira a página pública: ela mostra o período e a data prevista, sem exibir estoque físico nem oferecer cotação do produto pelo WhatsApp. Fora da janela ou se o lote acabar, o produto não pode ser adicionado ao carrinho.
+
+### Prazo de preparação
+
+1. Em **Configurações → Configurações da loja → Frete**, informe o prazo padrão em dias úteis após a confirmação do pagamento, se houver um prazo comum.
+2. No produto, em **Disponibilidade**, preencha **Prazo individual de preparação** quando precisar substituir o padrão. Em branco herda; `0` significa sem preparação adicional, não ausência de configuração.
+3. Salve e confira a página e o checkout. O transporte começa depois da preparação; a loja envia os itens juntos, usando o maior prazo de preparação conhecido quando todos estão configurados. Pedidos existentes conservam o prazo anterior.
+
+Pedidos com preparação positiva ou pré-venda só oferecem entrega, inclusive sob consulta. Não informe zero apenas para liberar retirada. Lojas que não usam retirada podem desativá-la em **Configurações → Meios de Entrega**.
+
+### Interessados no lançamento
+
+1. No produto **Em breve**, verifique o formulário **Avise-me no lançamento** e o link da política de privacidade. Publique o texto aprovado e valide o e-mail e a fila em homologação antes de captar contatos.
+2. Em **Catálogo → Interessados no lançamento**, pesquise ou filtre por produto e estado. A paginação mostra a contagem para o filtro. Apenas o administrador ou um grupo com a permissão de interessados pode consultar, exportar, cancelar ou notificar.
+3. Quando o produto estiver comprável, clique em **Notificar lançamento**, selecione o produto e confirme. O envio não acontece ao mudar a disponibilidade. **Aceito pelo transporte** não significa entregue.
+4. Antes de tentar falhas novamente, confira o provedor. Um registro parado em **Em processamento** exige suporte técnico; não tente reenviar sem esclarecer o primeiro resultado. Para cancelar antes do envio, confirme a identidade do solicitante pelo atendimento e use **Cancelar solicitação**. O próprio e-mail também contém um link de cancelamento.
+5. Se precisar exportar o resultado filtrado, use **Exportar resultados (CSV)**. Restrinja acesso e descarte a cópia conforme a política interna; não use a lista para campanhas.
 - **Estoque:** quantidade geral do produto. Se não houver controle de saldo, o campo pode ficar vazio; isso não é o mesmo que informar zero.
 
 **Se você usa variações:** o estoque geral pode ser compartilhado pelas combinações cujo campo Estoque esteja vazio. Não confunda estoque geral com estoque individual de cada combinação.

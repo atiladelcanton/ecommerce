@@ -99,6 +99,12 @@
                 <div class="flex justify-between gap-4"><dt class="text-zinc-500">Itens</dt><dd class="font-medium text-zinc-900">{{ $order->items->sum('quantity') }}</dd></div>
                 <div class="flex justify-between gap-4 border-t border-zinc-200 pt-4"><dt class="font-medium text-zinc-700">Total</dt><dd class="text-lg font-bold text-zinc-950">{{ $order->formattedTotal() }}</dd></div>
             </dl>
+            @if($order->preorder_review_payment_id !== null)
+                <div class="mt-5 rounded-lg border border-amber-100 bg-amber-50 p-4 text-sm text-amber-900">
+                    <p class="font-semibold">Pré-venda em revisão financeira</p>
+                    <p class="mt-1">Pagamento #{{ $order->preorder_review_payment_id }} recebido. O pedido não pode avançar enquanto a revisão estiver aberta.</p>
+                </div>
+            @endif
             @if($order->status === \App\Domain\Order\Enums\OrderStatus::CANCELLED)
                 <div class="mt-5 rounded-lg border border-red-100 bg-red-50 p-4 text-sm text-red-900">
                     <p class="font-semibold">Pedido cancelado{{ $order->cancelled_at ? ' em '.$order->cancelled_at->format('d/m/Y H:i') : '' }}</p>
@@ -107,6 +113,9 @@
                     @endif
                     @if($order->payment_status === \App\Domain\Payment\Enums\PaymentStatus::APPROVED)
                         <p class="mt-2 text-xs leading-5 text-red-700">O pagamento continua marcado como aprovado. O cancelamento do pedido não realiza estorno automaticamente.</p>
+                        @if($order->hasPreorder())
+                            <p class="mt-2 text-xs leading-5 text-red-700">{{ $order->preorder_financial_resolved_at ? 'Resolução financeira externa registrada. Isso não comprova estorno.' : 'A capacidade da pré-venda permanece retida até o registro da resolução financeira externa.' }}</p>
+                        @endif
                     @endif
                 </div>
             @endif
@@ -132,6 +141,7 @@
         <section class="fi-section xl:col-span-4 p-6">
             <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Entrega</p>
             <h2 class="mt-1 text-lg font-semibold text-zinc-900">{{ $order->shipping_name }}</h2>
+            <x-store.preparation :days="$order->preparation_days" label="Preparação contratada" />
             <p class="mt-2 text-sm text-zinc-500">{{ $order->shipping_description }}</p>
             @if($order->shipping_provider)<p class="mt-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Provider: {{ str_replace('_', ' ', ucfirst($order->shipping_provider)) }}</p>@endif
             @if($order->address)
@@ -166,6 +176,7 @@
                             <p class="font-semibold text-zinc-900">{{ $item->product_name }}</p>
                             @if($item->product_sku)<p class="mt-1 text-xs text-zinc-500">SKU {{ $item->product_sku }}</p>@endif
                             @if($item->variant_value)<p class="mt-1 text-xs text-zinc-500">{{ $item->variant_name }}: {{ $item->variant_value }}</p>@endif
+                            <x-store.preparation :days="$item->preparation_days" />
                             @if($item->shipping_measurements_snapshot)<p class="mt-1 text-xs text-zinc-500">Embalagem: {{ $item->shipping_measurements_snapshot['weight'] ?? '—' }} kg · {{ $item->shipping_measurements_snapshot['length'] ?? '—' }} × {{ $item->shipping_measurements_snapshot['width'] ?? '—' }} × {{ $item->shipping_measurements_snapshot['height'] ?? '—' }} cm</p>@endif
                         </div>
                         <p class="text-sm text-zinc-600">{{ $item->quantity }} × {{ \App\Support\BrazilianMoney::display($item->unit_price) }}</p>

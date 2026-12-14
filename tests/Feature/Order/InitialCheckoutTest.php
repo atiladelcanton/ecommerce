@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Order;
 
 use App\Actions\Cart\AddCartItemAction;
+use App\Actions\Catalog\UpdateProductAction;
 use App\Actions\Order\CreateInitialOrderAction;
 use App\Actions\Order\GetCheckoutSummaryAction;
 use App\Actions\Order\GetCheckoutTokenAction;
+use App\Actions\Settings\UpdateStoreSettingsAction;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
@@ -15,6 +17,7 @@ use App\Domain\Payment\Contracts\PaymentGateway;
 use App\Domain\Payment\Data\PaymentRequest;
 use App\Domain\Payment\Data\PaymentResult;
 use App\Domain\Payment\Enums\PaymentStatus;
+use App\Domain\Settings\Models\StoreSetting;
 use App\Domain\Shipping\Contracts\ShippingProvider;
 use App\Domain\Shipping\Data\ShippingQuoteRequest;
 use App\Domain\Shipping\Exceptions\ShippingQuoteFailed;
@@ -102,6 +105,58 @@ final class InitialCheckoutTest extends TestCase
         $this->assertNull(session(SessionCart::SESSION_KEY));
         $this->assertNull(session(GetCheckoutTokenAction::SESSION_KEY));
         $this->assertGuest();
+    }
+
+    public function test_checkout_requires_review_and_preserves_mixed_preparation_snapshot(): void
+    {
+        StoreSetting::query()->create(['store_name' => 'Teste', 'preparation_days' => 4]);
+        $immediate = Product::factory()->create(['preparation_days' => 0]);
+        $custom = Product::factory()->create(['availability' => 'on_demand', 'stock' => 0]);
+        app(AddCartItemAction::class)->execute($immediate->id);
+        app(AddCartItemAction::class)->execute($custom->id);
+        $component = Livewire::test(CheckoutPage::class)->set('form', $this->input());
+        $component->assertSee('Preparação do pedido: 4')->assertSee('Transporte:')
+            ->assertDontSee('Retirada / combinar com a loja');
+        $custom->update(['preparation_days' => 7]);
+        $component->call('submit')->assertHasErrors(['checkout'])->assertSee('Preparação do pedido: 7');
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('inventory_reservations', 0);
+
+        $component->call('submit')->assertHasNoErrors();
+        $order = Order::query()->sole();
+        $this->assertSame(7, $order->preparation_days);
+        $this->assertEqualsCanonicalizing([0, 7], $order->items()->pluck('preparation_days')->all());
+        $custom->update(['preparation_days' => 9]);
+        $this->assertSame(7, $order->fresh()->preparation_days);
+    }
+
+    public function test_old_cart_with_unconfigured_made_to_order_product_cannot_checkout(): void
+    {
+        $product = Product::factory()->create(['availability' => 'on_demand', 'preparation_days' => 2]);
+        app(AddCartItemAction::class)->execute($product->id);
+        $product->update(['preparation_days' => null]);
+        Livewire::test(CheckoutPage::class)->set('form', $this->input())
+            ->assertSee('ainda não tem prazo de preparação válido')->call('submit')->assertHasErrors(['cart']);
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_preparation_settings_reject_invalid_values_in_application_actions(): void
+    {
+        $product = Product::factory()->create();
+        foreach ([-1, 366, '2.5'] as $invalid) {
+            foreach ([
+                fn () => app(UpdateProductAction::class)->execute($product, ['preparation_days' => $invalid]),
+                fn () => app(UpdateStoreSettingsAction::class)->execute(['store_name' => 'Teste', 'preparation_days' => $invalid]),
+            ] as $write) {
+                try {
+                    $write();
+                    self::fail('Prazo inválido foi aceito.');
+                } catch (ValidationException $exception) {
+                    $this->assertArrayHasKey('preparation_days', $exception->errors());
+                }
+            }
+        }
     }
 
     public function test_item_snapshots_preserve_variant_sku_and_effective_promotional_price(): void

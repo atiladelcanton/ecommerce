@@ -1398,6 +1398,15 @@ Em **Meios de Pagamento → Últimas cobranças Asaas** aparecem cobranças e si
 
 > **Solicitar cancelamento não significa cancelar instantaneamente nem liberar estoque/cupom.** O sistema aguarda confirmação definitiva do Asaas. **Cancelar um pedido não é automaticamente reembolso**. O estorno/reembolso, quando aplicável, deve ser tratado como procedimento financeiro próprio e confirmado no Asaas.
 
+### Pré-venda paga em revisão
+
+1. Em **Vendas → Pedidos**, abra o pedido e confira o aviso **Pré-venda em revisão financeira**. O recebimento do pagamento não autoriza a preparação, emissão de etiqueta, envio ou retirada enquanto a revisão estiver aberta.
+2. Com a permissão **Configurações — Meios de pagamento (Asaas)**, use **Tentar recuperar capacidade** enquanto o pedido estiver em **Pedido recebido**. Nenhuma nova cobrança será feita. Se não houver unidades suficientes, o pedido continua em revisão.
+3. Se a venda não puder ser atendida, use **Cancelar pedido**. A capacidade de uma pré-venda paga permanece retida até a conclusão da tratativa financeira. Confira também se há etiqueta ativa; o cancelamento comercial não cancela a etiqueta.
+4. Após concluir a tratativa fora da loja, volte ao pedido cancelado, use **Registrar resolução financeira externa** e preencha **Referência externa** (por exemplo, o número do comprovante) e **Motivo**. Use a mesma permissão de pagamentos do passo 2. Não inclua dados de cartão, credenciais ou tokens. O registro libera a capacidade somente se não houve expedição e não há outra cobrança aprovada, pendente ou em revisão.
+
+**Registrar a resolução não pede, executa nem confirma um estorno no Asaas.** Confira o resultado diretamente no meio de pagamento antes de comunicá-lo ao cliente.
+
 ## O que ainda não é equivalente a pagamento real?
 
 - **Mercado Pago** aparece como desativado para novas compras, com registros/código anteriores preservados.
@@ -1447,6 +1456,8 @@ ARTICLE_PAINEL_END,
 ## Onde acompanhar
 
 Use **[Vendas → Pedidos](/admin/orders)** para ver detalhes, pagamento, valores, itens, endereço, cotação, rastreio e histórico. Use **[Pedidos Kanban](/admin/orders-kanban)** para acompanhar visualmente as etapas operacionais. Não arraste pedidos para status arbitrários: o sistema valida transições permitidas.
+
+Para acompanhar lotes, filtre **Pré-venda → Com pré-venda** e use **Período de expedição da pré-venda** para recortar a lista pela data prevista no pedido. O filtro **Pré-venda com revisão financeira pendente** localiza os pedidos que ainda exigem conferência. Enquanto estiverem em análise, não confirme uma expedição nem peça ao cliente que pague novamente.
 
 ## Entenda os status — e quando mudar
 
@@ -1932,9 +1943,33 @@ Na página do produto, **Tabela de medidas** aparece recolhida perto das opçõe
 Na seção **Disponibilidade**:
 
 - **Disponibilidade imediata:** produto para venda com entrega conforme estoque e frete.
-- **Sob encomenda:** vendido sob essa condição; confirme os prazos e a forma de atendimento com o cliente.
+- **Sob encomenda:** exige prazo efetivo maior que zero. Sem ele, o produto não pode ser comprado, mesmo se já estiver em um carrinho.
 - **Indisponível:** não permite comprar enquanto estiver nessa condição.
+- **Pré-venda:** vende durante um período definido, para expedição em data prevista. O limite da pré-venda é separado do estoque físico.
 - **Em breve:** mantém o produto ativo, público e acessível pela página, mas não permite compra. A loja mostra “Lançamento em breve”, mantém preço e variações informativas visíveis e não cria estoque nem reserva. A seleção de variação não é necessária para consultar a página; cotação pelo WhatsApp também fica oculta enquanto estiver Em breve. Para abrir a venda, edite a disponibilidade para **Disponibilidade imediata** ou **Sob encomenda** somente quando o produto puder ser comercializado.
+
+### Cadastrar uma pré-venda
+
+1. Em **Catálogo → Produtos**, crie ou edite o produto. Em **Disponibilidade**, selecione **Pré-venda**.
+2. Informe a **Data prevista de expedição**. Se quiser delimitar a venda, preencha **Início da pré-venda** e/ou **Fim da pré-venda** no fuso exibido. Quando ambos forem preenchidos, o fim deve ser posterior ao início. A expedição não inclui o prazo da transportadora.
+3. Informe o **Limite de unidades da pré-venda** para o lote (por exemplo, 40 unidades no total, somando tamanhos e cores). Só marque **Pré-venda sem limite de unidades** quando a loja puder atender sem limite. Não use o campo Estoque para controlar esse lote.
+4. Confira preço, variações e embalagem. Salve e confira a página pública: ela mostra o período e a data prevista, sem exibir estoque físico nem oferecer cotação do produto pelo WhatsApp. Fora da janela ou se o lote acabar, o produto não pode ser adicionado ao carrinho.
+
+### Prazo de preparação
+
+1. Em **Configurações → Configurações da loja → Frete**, informe o prazo padrão em dias úteis após a confirmação do pagamento, se houver um prazo comum.
+2. No produto, em **Disponibilidade**, preencha **Prazo individual de preparação** quando precisar substituir o padrão. Em branco herda; `0` significa sem preparação adicional, não ausência de configuração.
+3. Salve e confira a página e o checkout. O transporte começa depois da preparação; a loja envia os itens juntos, usando o maior prazo de preparação conhecido quando todos estão configurados. Pedidos existentes conservam o prazo anterior.
+
+Pedidos com preparação positiva ou pré-venda só oferecem entrega, inclusive sob consulta. Não informe zero apenas para liberar retirada. Lojas que não usam retirada podem desativá-la em **Configurações → Meios de Entrega**.
+
+### Interessados no lançamento
+
+1. No produto **Em breve**, verifique o formulário **Avise-me no lançamento** e o link da política de privacidade. Publique o texto aprovado e valide o e-mail e a fila em homologação antes de captar contatos.
+2. Em **Catálogo → Interessados no lançamento**, pesquise ou filtre por produto e estado. A paginação mostra a contagem para o filtro. Apenas o administrador ou um grupo com a permissão de interessados pode consultar, exportar, cancelar ou notificar.
+3. Quando o produto estiver comprável, clique em **Notificar lançamento**, selecione o produto e confirme. O envio não acontece ao mudar a disponibilidade. **Aceito pelo transporte** não significa entregue.
+4. Antes de tentar falhas novamente, confira o provedor. Um registro parado em **Em processamento** exige suporte técnico; não tente reenviar sem esclarecer o primeiro resultado. Para cancelar antes do envio, confirme a identidade do solicitante pelo atendimento e use **Cancelar solicitação**. O próprio e-mail também contém um link de cancelamento.
+5. Se precisar exportar o resultado filtrado, use **Exportar resultados (CSV)**. Restrinja acesso e descarte a cópia conforme a política interna; não use a lista para campanhas.
 - **Estoque:** quantidade geral do produto. Se não houver controle de saldo, o campo pode ficar vazio; isso não é o mesmo que informar zero.
 
 **Se você usa variações:** o estoque geral pode ser compartilhado pelas combinações cujo campo Estoque esteja vazio. Não confunda estoque geral com estoque individual de cada combinação.
@@ -2193,6 +2228,157 @@ O editor aceita formatação segura. Scripts, estilos, imagens, iframes e trecho
 - Se a loja tiver mais de um operador, apenas os grupos com permissão de **Conteúdo — Páginas institucionais** conseguem abrir e salvar esta página.
 - A definição do texto definitivo permanece pendente da configuração comercial da loja (CFG-02) e não é criada automaticamente por este recurso.
 ARTICLE_POLITICA_DE_TROCAS_E_DEVOLUCOES_END,
+            'politica-de-privacidade' => <<<'ARTICLE_POLITICA_DE_PRIVACIDADE_END'
+# Política de privacidade: editar a página institucional
+
+Use este recurso para publicar a página pública **Política de privacidade** sem alterar o código do site. A página mantém o cabeçalho, o rodapé, as cores e o layout do tema ativo.
+
+## Antes de começar
+
+- Reúna as informações aprovadas pelo responsável pelo tratamento de dados da loja.
+- Confirme quais dados pessoais são realmente coletados, em quais formulários e para quais finalidades.
+- Verifique os fornecedores realmente utilizados, como meios de pagamento, transportadoras, hospedagem, e-mail e atendimento. Não cite empresas que a loja não usa.
+- Não invente prazos de retenção, bases legais, certificações ou promessas de conformidade integral com a LGPD.
+- A política definitiva deve ser revisada pelo responsável jurídico ou de privacidade da loja.
+
+## Como acessar
+
+1. Entre no painel administrativo.
+2. No menu lateral, abra **Conteúdo da loja**.
+3. Clique em **Política de privacidade**.
+
+## Campos disponíveis
+
+| Campo | Para que serve |
+|---|---|
+| **Título público** | Título principal exibido na página e na aba do navegador. Obrigatório. |
+| **Conteúdo institucional** | Texto formatado da política, com títulos, parágrafos, listas, citações e links. |
+| **Título SEO** | Opcional. Título usado por buscadores e compartilhamentos. Se ficar vazio, o título público é usado. |
+| **Descrição SEO** | Opcional. Resumo usado por buscadores e compartilhamentos. Se ficar vazio, o site usa a descrição padrão. |
+
+A tela mostra a data de **Última atualização** e a mesma data aparece na página pública depois de salvar.
+
+## O que incluir no conteúdo
+
+Organize o texto com títulos claros. Uma política completa costuma informar:
+
+- Identificação do responsável pelo tratamento de dados.
+- Dados pessoais coletados em cadastro, checkout, atendimento e navegação.
+- Finalidades do tratamento.
+- Bases legais aplicáveis.
+- Compartilhamento com terceiros.
+- Serviços de pagamento e transporte efetivamente utilizados.
+- Utilização de cookies e recursos externos.
+- Retenção e eliminação de dados.
+- Direitos dos titulares.
+- Canais de atendimento relacionados à privacidade.
+
+## Ciência não é consentimento de marketing
+
+A consulta à política e o cadastro não devem ser condicionados a consentimento para marketing. Não crie checkboxes obrigatórios de promoções. Quando houver consentimento específico para uma finalidade opcional, ele deve ser registrado separadamente e permitir revogação.
+
+## Como editar e publicar
+
+1. Altere o **Título público**, se necessário.
+2. No editor de conteúdo, escreva ou cole o texto aprovado.
+3. Use os botões do editor para aplicar títulos, negrito, itálico, listas, citações e links.
+4. Preencha **Título SEO** e **Descrição SEO** somente se quiser controlar a aparência da página em buscadores.
+5. Clique em **Salvar conteúdo**.
+6. Confira a mensagem de sucesso e a data em **Última atualização**.
+7. Clique em **Abrir página no site** para conferir o resultado em `/politica-de-privacidade`.
+
+As alterações aparecem imediatamente na página pública depois de salvar.
+
+## Enquanto a política não for cadastrada
+
+A página pública existe em `/politica-de-privacidade`, mas mostra um estado neutro informando que a política ainda está em preparação. Nenhum texto jurídico fictício é exibido. A pendência de configuração administrativa fica registrada até o conteúdo definitivo ser salvo.
+
+## Segurança do editor
+
+O editor aceita formatação segura. Scripts, estilos, imagens, iframes e trechos de HTML maliciosos são removidos automaticamente ao salvar. Links inseguros, como `javascript:`, também são descartados.
+
+## Erros comuns
+
+- **Título público obrigatório:** preencha o título antes de salvar.
+- **Página ainda mostra o aviso de preparação:** o conteúdo definitivo não foi salvo ou o campo de conteúdo está vazio.
+- **Texto não aparece no site:** confirme se clicou em **Salvar conteúdo** e se a mensagem de sucesso foi exibida.
+- **Link não funciona:** use o botão de link com um endereço iniciado por `https://`, `http://`, `mailto:` ou `tel:`.
+
+## Avisos importantes
+
+- Este recurso edita a página **Política de privacidade**. O aviso de cookies é configurado em **Cookies e consentimento**.
+- A política é vinculada no rodapé dos templates, no cadastro de clientes, no checkout e no aviso de cookies.
+- A consulta durante o cadastro ou checkout abre a política em uma nova aba, preservando os dados já preenchidos.
+- A implementação destas páginas não declara conformidade integral com a LGPD. O conteúdo e o tratamento real de dados dependem da configuração e da revisão do responsável.
+- O preenchimento definitivo do texto permanece pendente da configuração institucional (CFG-02).
+ARTICLE_POLITICA_DE_PRIVACIDADE_END,
+            'cookies-e-consentimento' => <<<'ARTICLE_COOKIES_E_CONSENTIMENTO_END'
+# Cookies e consentimento: aviso e preferências
+
+Use este recurso para ajustar o aviso de cookies exibido no site. O aviso é compartilhado pelos cinco templates e respeita as cores do tema ativo.
+
+## Antes de começar
+
+- Confirme quais cookies e recursos externos a loja realmente utiliza.
+- Não descreva integrações de análise, publicidade ou remarketing que não estejam ativas.
+- Cookies estritamente necessários, como sessão, autenticação, proteção CSRF, carrinho, checkout e segurança, não dependem de consentimento opcional.
+- A existência do aviso não declara conformidade integral com a LGPD.
+
+## Como acessar
+
+1. Entre no painel administrativo.
+2. No menu lateral, abra **Conteúdo da loja**.
+3. Clique em **Cookies e consentimento**.
+
+## Campos disponíveis
+
+| Campo | Para que serve |
+|---|---|
+| **Título do aviso** | Título exibido no aviso público. Obrigatório. |
+| **Mensagem informativa** | Texto simples que explica o uso de cookies. Não aceita JavaScript ou HTML. |
+| **Informações sobre as categorias** | Texto simples exibido em "O que usamos nesta loja", complementando a lista técnica de categorias ativas. |
+
+A tela mostra a data de **Última atualização** e a **versão das informações**.
+
+## Categorias
+
+A configuração técnica distingue quatro categorias: estritamente necessários, funcionais opcionais, analíticos e marketing. Somente categorias ativas aparecem no aviso.
+
+Nesta instalação, apenas os cookies estritamente necessários estão ativos. O aviso apresenta a opção **Entendi** e registra a ciência do visitante. Não são simulados controles de aceitar ou rejeitar categorias que não existem.
+
+Se uma integração opcional real for adicionada no futuro, a categoria correspondente deve ser habilitada por um desenvolvedor e o recurso deve respeitar a preferência do visitante. O painel não permite cadastrar JavaScript arbitrário.
+
+## Como o visitante gerencia as preferências
+
+O rodapé de todos os templates possui o link **Gerenciar cookies**. Ele reabre o aviso sem exigir login. O visitante pode consultar as informações e registrar novamente sua ciência.
+
+A ciência fica válida por 180 dias. O aviso não reaparece a cada navegação quando existe uma manifestação válida. Quando título, mensagem ou categorias são alterados, a versão aumenta e o visitante é convidado a se manifestar novamente.
+
+## Como editar e publicar
+
+1. Revise o **Título do aviso**.
+2. Atualize a **Mensagem informativa** com linguagem simples e verdadeira.
+3. Ajuste as **Informações sobre as categorias** conforme o uso real da loja.
+4. Clique em **Salvar aviso**.
+5. Confira a mensagem de sucesso, a data e a nova versão.
+6. Abra o site e confira o aviso em desktop, tablet e celular.
+
+As alterações passam a valer imediatamente. A mudança de texto ou categoria pode solicitar nova manifestação dos visitantes.
+
+## Erros comuns
+
+- **O aviso não muda no site:** confirme se clicou em **Salvar aviso** e se a mensagem de sucesso foi exibida.
+- **O aviso voltou a aparecer:** a versão das informações mudou, a preferência expirou ou o navegador bloqueou o cookie de preferência.
+- **O visitante não encontra o gerenciamento:** procure o link **Gerenciar cookies** no rodapé do template ativo.
+- **Não há botão de rejeitar opcionais:** não existem categorias opcionais ativas nesta instalação.
+
+## Avisos importantes
+
+- Não é possível cadastrar scripts pelo painel.
+- O aviso não é um gerenciador de tags e não instala Google Analytics, Meta Pixel, Google Tag Manager nem rastreamento de visitantes.
+- O registro fica em um cookie criptografado e não cria tabela de visitantes.
+- Cookies necessários continuam funcionando mesmo quando o visitante rejeita categorias opcionais, se elas existirem.
+ARTICLE_COOKIES_E_CONSENTIMENTO_END,
             'promocoes' => <<<'ARTICLE_PROMOCOES_END'
 ## O que é uma promoção de produto?
 

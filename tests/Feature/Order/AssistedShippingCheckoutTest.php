@@ -21,9 +21,6 @@ use App\Domain\Customer\Models\Customer;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderShippingQuote;
-use App\Domain\Payment\Contracts\PaymentGateway;
-use App\Domain\Payment\Data\PaymentRequest;
-use App\Domain\Payment\Data\PaymentResult;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Shipping\Contracts\ShippingProvider;
 use App\Domain\Shipping\Enums\ShippingPricingStatus;
@@ -205,10 +202,16 @@ final class AssistedShippingCheckoutTest extends TestCase
 
     public function test_made_to_order_has_no_physical_reservation_or_stock_limit(): void
     {
-        $product = Product::factory()->create(['availability' => ProductAvailability::ON_DEMAND, 'stock' => 0]);
+        $product = Product::factory()->create(['availability' => ProductAvailability::ON_DEMAND, 'stock' => 0, 'preparation_days' => 4]);
         app(AddCartItemAction::class)->execute($product->id, quantity: 20);
-        app(CreateInitialOrderAction::class)->requestShippingQuote($this->input(), app(GetCheckoutTokenAction::class)->execute());
+        $order = app(CreateInitialOrderAction::class)->requestShippingQuote($this->input(), app(GetCheckoutTokenAction::class)->execute());
         $this->assertDatabaseCount('inventory_reservations', 0);
+        $this->assertSame(4, $order->preparation_days);
+        $product->update(['preparation_days' => 8]);
+        $quote = $this->publish($order);
+        $confirmed = app(ConfirmQuotedOrderAction::class)->execute($order->number, 1, app(GetOrderShippingQuoteLinkAction::class)->execute($quote));
+        $this->assertSame(4, $confirmed->preparation_days);
+        $this->assertSame(4, $confirmed->items()->sole()->preparation_days);
     }
 
     public function test_unquoted_order_cannot_be_moved_to_paid_and_paid_quote_cannot_be_repriced(): void

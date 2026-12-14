@@ -40,6 +40,12 @@ When discounted, show the current promotional price prominently and the original
 
 The color selector is shared by the Livewire “Adicionar ao carrinho” action and the WhatsApp quote. Selecting a color is required for products with Cor variants. Successful addition dispatches a global success toast and refreshes the header badge without leaving the product page. Validation failures keep the existing server-side validation and dispatch a warning/error toast.
 
+### Galeria ampliada (DEV-02B)
+
+Os cinco templates usam `components/store/product-gallery.blade.php` e o componente Alpine `productGallery`. A ordem, a imagem principal, as miniaturas e o enquadramento `object-contain` são os mesmos. Com mouse e ponteiro preciso, o zoom segue o cursor somente sobre a área da foto; não altera o tamanho da galeria. O limite é 2×, ou menos se a resolução do arquivo não comportar mais ampliação.
+
+Clique ou toque na foto para abrir o visualizador nativo. Use **+ / −** ou pinça para ampliar, arraste para mover e use as setas ou os botões de navegação para trocar de foto. **Shift + setas** move a foto ampliada; **Escape** fecha e devolve o foco. A troca de foto restaura zoom e posição, e a seleção permanece na galeria ao fechar. Os gestos se limitam à área da foto; o zoom do navegador permanece disponível no restante da loja. O visualizador usa o arquivo já cadastrado, sem novo upload, configuração ou dependência.
+
 ## Storefront notifications
 
 The public layout includes `components/store/toast-container.blade.php`, powered by the existing Alpine instance and `resources/js/store-toasts.js`. Any Livewire component can dispatch `toast` with `type`, `title`, `message` and optional `actionLabel`/`actionUrl`. Supported types are `success`, `error`, `warning` and `info`; only the icon and discreet progress bar use the type color. Text is rendered with `x-text`; action URLs must belong to the storefront origin.
@@ -97,3 +103,9 @@ O componente `ProductPurchase` usa opções visuais responsivas no lugar de drop
 ## Identidade visual parametrizável (2026-10-29)
 
 O lojista pode definir a logo e as cores `color_primary`, `color_secondary` e `color_button` em **Configurações da loja → Identidade visual**. São opcionais e persistidas no registro único `store_settings`. A apresentação pública usa `App\Support\Storefront\Appearance` para sanitizar/derivar variáveis CSS aplicadas no `<body>` e `public/css/storefront/appearance.css` depois dos estilos do Vite. O cabeçalho, rodapé, favicon e OG padrão leem a logo no disco público, mantendo a marca SABA como fallback. Templates 1 e 2 têm padrões distintos. A escolha de template continua exclusivamente no comando Artisan, via `.env`. O painel Filament permanece com a identidade própria e não é temático. Não é necessário rebuild de assets ao alterar cores ou logo.
+
+## Institutional pages and cookie consent
+
+`/quem-somos`, `/politica-de-trocas-e-devolucoes` and `/politica-de-privacidade` share `components/store/layout`, breadcrumb, institutional typography and sanitized rich text. The privacy page reuses `institutional_pages` with key `privacy`; without a record it shows a neutral “em preparação” state.
+
+The shared layout also renders `components/store/cookie-consent.blade.php` after the footer. The notice is a fixed, dismissible white card using the active template colors through the existing CSS variables. It is server-rendered hidden when the encrypted preference cookie is valid, shows only enabled categories, and reopens through the footer link **Gerenciar cookies** without login. When only necessary cookies exist, it offers acknowledgement rather than simulated accept/reject controls. The JavaScript module `resources/js/cookie-consent.js` persists choices through `POST /cookies/consentimento` and exposes `window.SabaConsent` for future opt-in integrations; there is no tag manager.

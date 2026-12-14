@@ -53,6 +53,7 @@
     @else
         <x-store.footer :settings="$settings" :store-name="$storeName" :whatsapp-url="$whatsappUrl" :logo-url="$logoUrl" />
     @endif
+    <x-store.cookie-consent />
     <x-store.toast-container />
     @livewireScriptConfig
 </body>

@@ -5,23 +5,21 @@ declare(strict_types=1);
 namespace App\Support\Storefront;
 
 use App\Actions\Catalog\Storefront\GetProductPurchaseDataAction;
-use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\Product;
 use Illuminate\Support\Facades\Storage;
 
 final class ProductMetadata
 {
-    public static function make(Product $product, string $url): array
+    public static function make(Product $product, string $url, ?array $offerData = null): array
     {
         $cents = $product->final_price;
-        $offerData = app(GetProductPurchaseDataAction::class)->execute($product);
+        $offerData ??= app(GetProductPurchaseDataAction::class)->execute($product);
         $prices = $offerData['offers']->map(fn ($offer) => $offer->pricing->finalPrice());
+        $purchasable = $offerData['canPurchase'] || ($product->availability->isPurchasable() && $prices->isNotEmpty());
         $offer = [
             '@type' => 'Offer', 'url' => $url, 'priceCurrency' => 'BRL',
             'price' => intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT),
-            'availability' => 'https://schema.org/'.match ($product->availability) {
-                ProductAvailability::IMMEDIATE => 'InStock', ProductAvailability::ON_DEMAND => 'PreOrder', ProductAvailability::UNAVAILABLE, ProductAvailability::COMING_SOON => 'OutOfStock',
-            },
+            'availability' => 'https://schema.org/'.($purchasable ? ($offerData['isPreorder'] ? 'PreOrder' : 'InStock') : 'OutOfStock'),
         ];
         if ($prices->isNotEmpty()) {
             $decimal = fn (int $value): string => intdiv($value, 100).'.'.str_pad((string) ($value % 100), 2, '0', STR_PAD_LEFT);

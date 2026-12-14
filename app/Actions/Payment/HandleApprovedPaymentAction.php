@@ -12,6 +12,7 @@ use App\Domain\Order\Models\Order;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Models\Payment;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 final class HandleApprovedPaymentAction
@@ -20,19 +21,27 @@ final class HandleApprovedPaymentAction
         private readonly TransitionOrderStatusAction $transition,
     ) {}
 
-    public function execute(Order $order, Payment $payment): Order
+    public function execute(Order $order, Payment $payment, ?int $userId = null): Order
     {
-        return DB::transaction(function () use ($order, $payment): Order {
-            /** @var Payment $lockedPayment */
-            $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+        return DB::transaction(function () use ($order, $payment, $userId): Order {
             /** @var Order $lockedOrder */
             $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+            /** @var Payment $lockedPayment */
+            $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             if ($lockedPayment->order_id !== $lockedOrder->id) {
                 throw ValidationException::withMessages(['payment' => 'O pagamento não pertence a este pedido.']);
             }
             if ($lockedOrder->total_cents === null || $lockedOrder->shipping_cents === null) {
                 throw ValidationException::withMessages(['payment' => 'Defina o frete antes de aprovar o pagamento.']);
+            }
+            if ($lockedOrder->hasPreorder()) {
+                if ($lockedOrder->status === OrderStatus::CANCELLED || $lockedOrder->preorder_review_payment_id !== null) {
+                    throw ValidationException::withMessages(['payment' => 'Esta pré-venda está cancelada ou possui revisão financeira pendente.']);
+                }
+                if ($lockedPayment->amount_cents !== $lockedOrder->total_cents) {
+                    throw ValidationException::withMessages(['payment' => 'O valor do pagamento não corresponde ao total da pré-venda.']);
+                }
             }
             app(ManageOrderInventoryAction::class)->consume($lockedOrder);
             app(ManageCouponUsageAction::class)->consume($lockedOrder);
@@ -47,11 +56,28 @@ final class HandleApprovedPaymentAction
                 $lockedOrder = $this->transition->execute(
                     $lockedOrder,
                     OrderStatus::PAID,
-                    description: 'Pagamento aprovado automaticamente.',
+                    userId: $userId,
+                    description: $userId === null ? 'Pagamento aprovado automaticamente.' : 'Pagamento aprovado após revisão.',
                 );
             }
 
             return $lockedOrder->refresh();
         }, 3);
+    }
+
+    /** Called by authoritative Asaas paths while holding the order and payment locks. */
+    public function recordPreorderReview(Order $order, Payment $payment, string $reason): void
+    {
+        $payment->update(['status' => PaymentStatus::APPROVED, 'needs_review' => true, 'review_reason' => $reason]);
+        $order->payment_status = PaymentStatus::APPROVED;
+        $order->preorder_review_payment_id ??= $payment->id;
+        $order->preorder_financial_resolved_at = null;
+        $order->save();
+
+        DB::afterCommit(fn () => Log::warning('Preorder payment requires financial review.', [
+            'order_id' => $order->id,
+            'payment_id' => $payment->id,
+            'reason' => $reason,
+        ]));
     }
 }

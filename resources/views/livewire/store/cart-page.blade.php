@@ -32,6 +32,8 @@
                                         <a href="{{ route('store.product', $line['product']->slug) }}" class="store-cart-name">{{ $line['product']->name }}</a>
                                         @if($line['variant'])<p class="store-cart-color">{{ $line['variant']->name }}: {{ $line['variant']->value }}</p>@endif
                                         @if($line['blocked'] ?? false)<p class="mt-1 text-sm text-store-red" role="alert">{{ $line['blockedReason'] }}</p>@endif
+                                        <x-store.preparation :days="$line['preparationDays'] ?? null" />
+                                        <x-store.preorder-dispatch :date="$line['preorderDispatchOn'] ?? null" />
                                     </div>
                                 </td>
                                 <td data-label="Preço">{{ \App\Support\BrazilianMoney::display($line['unitPrice']) }}</td>
@@ -60,6 +62,8 @@
 
             <aside class="store-cart-summary" aria-labelledby="cart-summary-title">
                 <h2 id="cart-summary-title">Resumo do carrinho</h2>
+                 <x-store.preparation :days="$cart['preparationDays']" label="Preparação do pedido" />
+                 <x-store.preorder-dispatch :date="$cart['preorderDispatchOn'] ?? null" combined />
                 <dl>
                     <div><dt>Subtotal</dt><dd>{{ \App\Support\BrazilianMoney::display($cart['subtotal']) }}</dd></div>
                     <div><dt>Frete</dt><dd class="store-cart-shipping">Calculado no checkout</dd></div>

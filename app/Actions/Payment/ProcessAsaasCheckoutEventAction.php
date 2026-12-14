@@ -67,6 +67,7 @@ final class ProcessAsaasCheckoutEventAction
             if ($reference !== null && $reference !== $order->number) {
                 $this->flag($locked, 'Referência externa divergente no evento Asaas.');
                 $event->update(['payment_id' => $locked->id, 'processed_at' => now()]);
+
                 return;
             }
             // Never accept PAID without verifying the authoritative amount.
@@ -78,6 +79,7 @@ final class ProcessAsaasCheckoutEventAction
                     || $locked->amount_cents !== $order->total_cents) {
                     $this->flag($locked, 'Valor ou itens divergentes no evento Asaas. Conferência financeira necessária.');
                     $event->update(['payment_id' => $locked->id, 'processed_at' => now()]);
+
                     return;
                 }
             }
@@ -99,23 +101,40 @@ final class ProcessAsaasCheckoutEventAction
                 if (! in_array($locked->status, [PaymentStatus::APPROVED, PaymentStatus::REFUNDED], true)) {
                     $anotherApproved = $order->payments()->whereKeyNot($locked->id)
                         ->where('status', PaymentStatus::APPROVED->value)->exists();
+                    $approval = app(HandleApprovedPaymentAction::class);
                     if ($anotherApproved) {
-                        $locked->update(['status' => PaymentStatus::APPROVED]);
-                        $this->flag($locked, 'Pagamento adicional aprovado em pedido já pago: verifique reembolso.');
+                        $reason = 'Pagamento adicional aprovado em pedido já pago: verifique reembolso.';
+                        if ($order->hasPreorder()) {
+                            $approval->recordPreorderReview($order, $locked, $reason);
+                        } else {
+                            $locked->update(['status' => PaymentStatus::APPROVED]);
+                            $this->flag($locked, $reason);
+                        }
                     } else {
                         try {
-                            DB::transaction(fn () => app(HandleApprovedPaymentAction::class)->execute($order, $locked));
-                        } catch (ValidationException $exception) {
-                            $locked->update(['status' => PaymentStatus::APPROVED]);
-                            $order->update(['payment_status' => PaymentStatus::APPROVED]);
-                            app(ManageCouponUsageAction::class)->consume($order);
-                            $this->flag($locked, 'Pagamento recebido, mas pedido/estoque exige atendimento manual.');
+                            $approval->execute($order, $locked);
+                            $locked->update(['needs_review' => false, 'review_reason' => null]);
+                        } catch (ValidationException) {
+                            if ($order->hasPreorder()) {
+                                $approval->recordPreorderReview($order, $locked, 'Pagamento recebido, mas a pré-venda não pôde ser confirmada.');
+                            } else {
+                                $locked->update(['status' => PaymentStatus::APPROVED]);
+                                $order->update(['payment_status' => PaymentStatus::APPROVED]);
+                                app(ManageCouponUsageAction::class)->consume($order);
+                                $this->flag($locked, 'Pagamento recebido, mas pedido/estoque exige atendimento manual.');
+                            }
                         }
                     }
                 }
             } elseif (in_array($expectedStatus, ['CANCELED', 'EXPIRED'], true)) {
                 if (! in_array($locked->status, [PaymentStatus::APPROVED, PaymentStatus::REFUNDED], true)) {
                     $locked->update(['status' => PaymentStatus::CANCELLED, 'checkout_url' => null]);
+                    if ($order->hasPreorder() && in_array($locked->review_reason, [
+                        'Cancelamento solicitado ao Asaas; aguarde o webhook de confirmação. Reserva mantida.',
+                        'Checkout passou do prazo esperado sem webhook: verificar no Asaas. Reserva mantida.',
+                    ], true)) {
+                        $locked->update(['needs_review' => false, 'review_reason' => null]);
+                    }
                     $anotherPending = $order->payments()->whereKeyNot($locked->id)
                         ->where('status', PaymentStatus::PENDING->value)->exists();
                     if (! $anotherPending && $order->payment_status !== PaymentStatus::APPROVED) {
@@ -149,6 +168,7 @@ final class ProcessAsaasCheckoutEventAction
             }
             $sum += $cents * (int) $item['quantity'];
         }
+
         return $sum;
     }
 
@@ -157,5 +177,4 @@ final class ProcessAsaasCheckoutEventAction
         return (is_int($quantity) && $quantity >= 1 && $quantity <= 999)
             || (is_float($quantity) && is_finite($quantity) && $quantity >= 1 && $quantity <= 999 && floor($quantity) === $quantity);
     }
-
 }

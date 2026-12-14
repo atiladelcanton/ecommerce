@@ -1,0 +1,1 @@
+<p {{ $attributes->class('mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm') }} role="status">Pagamento em análise pela loja. Aguarde a atualização do pedido e não faça um novo pagamento.</p>

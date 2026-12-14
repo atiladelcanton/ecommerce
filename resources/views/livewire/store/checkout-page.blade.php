@@ -97,7 +97,7 @@
                             @foreach($summary['shippingOptions'] as $option)
                                 <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-store-border p-4 has-checked:border-store-red">
                                     <input type="radio" wire:model.live="form.shipping_option" name="shipping_option" value="{{ $option->id }}" required class="mt-1 accent-store-red" aria-describedby="shipping-option-error">
-                                    <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">{{ $option->name }}</span><span class="mt-1 block text-xs leading-5 text-store-muted">{{ $option->carrierName }}</span><span class="mt-1 block text-xs leading-5 text-store-muted">{{ $option->description }}</span></span>
+                                     <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">{{ $option->name }}</span><span class="mt-1 block text-xs leading-5 text-store-muted">{{ $option->carrierName }}</span><span class="mt-1 block text-xs leading-5 text-store-muted">{{ $option->fulfillmentMode === 'pickup' ? 'Retirada' : 'Transporte' }}: {{ $option->description }}</span></span>
                                     <span class="shrink-0 text-sm font-semibold">{{ $option->fulfillmentMode === 'pickup' ? 'Grátis' : \App\Support\BrazilianMoney::display($option->price) }}</span>
                                 </label>
                             @endforeach
@@ -110,7 +110,7 @@
                         <p id="shipping-option-error" class="mt-2 text-sm text-store-red" role="status">{{ $summary['shippingError'] }}@error('shipping_option'){{ $message }}@enderror</p>
                         @if($summary['canRequestShippingQuote'])
                             <div class="mt-4 rounded-lg border border-store-border bg-store-soft p-4">
-                                <p class="text-sm">Solicite a cotação da entrega. Seus itens serão reservados por 24 horas e você receberá pelo atendimento um link para revisar o frete e concluir a compra.</p>
+                                 <p class="text-sm">Solicite a cotação da entrega. {{ ! empty($summary['cart']['preorderDispatchOn']) ? 'A reserva inicial dura até 24 horas e a disponibilidade será conferida novamente antes do pagamento.' : 'Seus itens serão reservados por 24 horas.' }} Você receberá pelo atendimento um link para revisar o frete e concluir a compra.</p>
                                 <button type="button" wire:click="requestShippingQuote" wire:loading.attr="disabled" class="store-button mt-3">Solicitar cotação de entrega</button>
                             </div>
                         @endif
@@ -137,13 +137,20 @@
                                 @if($line['blocked'] ?? false)
                                     <p class="mt-1 text-xs text-store-red">{{ $line['blockedReason'] }}</p>
                                 @else
-                                    <p class="mt-1 text-xs text-store-muted">{{ $line['item']->quantity }} × {{ \App\Support\BrazilianMoney::display($line['unitPrice']) }}</p>
+                                     <p class="mt-1 text-xs text-store-muted">{{ $line['item']->quantity }} × {{ \App\Support\BrazilianMoney::display($line['unitPrice']) }}</p>
+                                     <x-store.preparation :days="$line['preparationDays']" />
+                                     <x-store.preorder-dispatch :date="$line['preorderDispatchOn'] ?? null" />
                                 @endif
                             </div>
                             <span class="shrink-0">{{ ($line['blocked'] ?? false) ? '—' : \App\Support\BrazilianMoney::display($line['subtotal']) }}</span>
                         </li>
                     @endforeach
                 </ul>
+                 <x-store.preparation :days="$summary['cart']['preparationDays']" label="Preparação do pedido" class="mt-4" />
+                 <x-store.preorder-dispatch :date="$summary['cart']['preorderDispatchOn'] ?? null" combined />
+                @if($summary['cart']['hasPositivePreparation'])
+                    <p class="mt-2 text-sm text-store-muted">A preparação não inclui transporte. Todos os itens serão enviados juntos. A retirada não está disponível para este carrinho.</p>
+                @endif
                 <div class="mt-6 border-t border-store-border pt-5">
                     <label for="checkout-coupon" class="store-label">Tem um cupom de desconto?</label>
                     @if($summary['coupon'])

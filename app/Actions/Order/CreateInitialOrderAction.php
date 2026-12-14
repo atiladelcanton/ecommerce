@@ -43,26 +43,26 @@ final class CreateInitialOrderAction
         private readonly AuthFactory $auth,
     ) {}
 
-    public function execute(array $input, string $token): Order
+    public function execute(array $input, string $token, ?string $reviewedPreparation = null): Order
     {
-        return $this->create($input, $token, false);
+        return $this->create($input, $token, false, $reviewedPreparation);
     }
 
-    public function requestShippingQuote(array $input, string $token): Order
+    public function requestShippingQuote(array $input, string $token, ?string $reviewedPreparation = null): Order
     {
         $input['shipping_option'] = 'manual:pending';
 
-        return $this->create($input, $token, true);
+        return $this->create($input, $token, true, $reviewedPreparation);
     }
 
-    private function create(array $input, string $token, bool $requestFreight): Order
+    private function create(array $input, string $token, bool $requestFreight, ?string $reviewedPreparation): Order
     {
         if (! Str::isUuid($token)) {
             throw ValidationException::withMessages(['checkout' => 'Reabra o checkout para finalizar seu pedido.']);
         }
         $owner = hash('sha256', $this->session->getId());
         try {
-            $order = Cache::lock('checkout:'.$token, 30)->block(5, function () use ($input, $token, $owner, $requestFreight): Order {
+            $order = Cache::lock('checkout:'.$token, 30)->block(5, function () use ($input, $token, $owner, $requestFreight, $reviewedPreparation): Order {
                 $existing = Order::query()->where('checkout_token', $token)->first();
                 if ($existing) {
                     abort_unless(hash_equals($existing->checkout_session_hash, $owner), 404);
@@ -74,7 +74,7 @@ final class CreateInitialOrderAction
                 }
                 $data = $this->validate->execute($input);
 
-                return DB::transaction(function () use ($data, $input, $token, $owner, $requestFreight): Order {
+                return DB::transaction(function () use ($data, $input, $token, $owner, $requestFreight, $reviewedPreparation): Order {
                     $stored = $this->sessionCart->items();
                     if ($stored === []) {
                         throw ValidationException::withMessages(['cart' => 'Seu carrinho está vazio. Adicione produtos antes de finalizar.']);
@@ -90,6 +90,9 @@ final class CreateInitialOrderAction
                     }
                     if (count($cart['items']) !== count($stored)) {
                         throw ValidationException::withMessages(['cart' => 'Alguns produtos não estão mais disponíveis. Revise seu carrinho.']);
+                    }
+                    if ($reviewedPreparation !== null && ! hash_equals(CheckoutPreparationReview::fingerprint($cart), $reviewedPreparation)) {
+                        throw ValidationException::withMessages(['checkout' => 'As condições de preparação mudaram. Confira o resumo atualizado e confirme novamente.']);
                     }
                     try {
                         $options = $this->shipping->execute($cart, $data['postal_code']);
@@ -126,6 +129,8 @@ final class CreateInitialOrderAction
                         'customer_phone' => $data['phone'], 'customer_document' => $data['document'],
                         'status' => OrderStatus::PENDING, 'payment_status' => PaymentStatus::PENDING,
                         'subtotal_cents' => $cart['subtotal'], 'shipping_cents' => $totals?->shipping,
+                        'preparation_days' => $cart['preparationDays'],
+                        'preorder_dispatch_on' => $cart['preorderDispatchOn'] ?? null,
                         'discount_cents' => $discount, 'total_cents' => $totals?->total,
                         'coupon_id' => $coupon['coupon']->id ?? null, 'coupon_code' => $coupon['coupon']->code ?? null,
                         'shipping_pricing_status' => $requestFreight ? ShippingPricingStatus::AWAITING_QUOTE : null,
@@ -148,7 +153,9 @@ final class CreateInitialOrderAction
                             'variant_name' => $line['variant']?->name, 'variant_value' => $line['variant']?->value,
                             'variant_attributes_snapshot' => $line['offer']->attributes, 'shipping_measurements_snapshot' => $line['offer']->measurements,
                             'regular_unit_price' => $line['offer']->pricing->regularPrice, 'unit_price' => $line['unitPrice'],
-                            'quantity' => $line['item']->quantity, 'total' => $line['subtotal'],
+                            'quantity' => $line['item']->quantity, 'total' => $line['subtotal'], 'preparation_days' => $line['preparationDays'],
+                            'availability_snapshot' => $line['product']->availability->value,
+                            'preorder_dispatch_on' => $line['preorderDispatchOn'] ?? null,
                         ]);
                     }
                     $order->address()->create(array_intersect_key($data, array_flip([

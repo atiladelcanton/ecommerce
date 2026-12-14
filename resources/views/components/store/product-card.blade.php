@@ -14,7 +14,7 @@
             @endif
             @if($product->has_promotion)<span class="store-discount">-{{ $product->discount_percentage }}%</span>@endif
         </div>
-        <div class="store-product-card-body"><p class="text-xs text-store-muted">{{ $product->category->name }}</p><h3 class="mt-2 font-medium leading-snug min-h-12">{{ $product->name }}</h3><div class="my-3"><x-store.availability-badge :availability="$product->availability" /></div><x-store.price :product="$product" /></div>
+        <div class="store-product-card-body"><p class="text-xs text-store-muted">{{ $product->category->name }}</p><h3 class="mt-2 font-medium leading-snug min-h-12">{{ $product->name }}</h3><div class="my-3"><x-store.availability-badge :availability="$product->availability" :dispatch-on="$product->preorder_dispatch_on" /></div><x-store.price :product="$product" /></div>
     </a>
 </article>
 

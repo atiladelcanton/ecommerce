@@ -26,6 +26,13 @@ final class InstitutionalController
         ]);
     }
 
+    public function privacy(GetInstitutionalPageAction $action): View
+    {
+        return view('store.privacy', [
+            'page' => $action->execute(InstitutionalPage::KEY_PRIVACY),
+        ]);
+    }
+
     public function contact(GetContactPageDataAction $action): View
     {
         return view('store.contact', $action->execute());

@@ -4,22 +4,23 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Orders;
 
+use App\Domain\Access\AdminPermissions;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 use App\Domain\Payment\Enums\PaymentStatus;
-use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Filament\Support\RestrictsResourceByGroup;
 use App\Support\BrazilianMoney;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
-use App\Domain\Access\AdminPermissions;
-use App\Filament\Support\RestrictsResourceByGroup;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -75,10 +76,21 @@ final class OrderResource extends Resource
                     ->color(fn (OrderStatus $state): string => $state->color()),
                 TextColumn::make('shipping_pricing_status')->label('Cotação do frete')->badge()->formatStateUsing(fn ($state): string => $state->label())->placeholder('Entrega definida'),
                 TextColumn::make('shipping_name')->label('Entrega')->wrap(),
+                TextColumn::make('preorder_dispatch_on')->label('Expedição da pré-venda')->date('d/m/Y')->sortable()->placeholder('—'),
             ])
             ->filters([
                 SelectFilter::make('status')->label('Status')->options(self::statusOptions()),
                 SelectFilter::make('payment_status')->label('Pagamento')->options(self::paymentOptions()),
+                TernaryFilter::make('has_preorder')->label('Pré-venda')->trueLabel('Com pré-venda')->falseLabel('Sem pré-venda')
+                    ->nullable()->attribute('preorder_dispatch_on'),
+                Filter::make('preorder_review')->label('Pré-venda com revisão financeira pendente')
+                    ->query(fn (Builder $query): Builder => $query->whereNotNull('preorder_review_payment_id')->whereNull('preorder_financial_resolved_at')),
+                Filter::make('preorder_dispatch_period')->label('Período de expedição da pré-venda')->schema([
+                    DatePicker::make('from')->label('De'),
+                    DatePicker::make('until')->label('Até'),
+                ])->query(fn (Builder $query, array $data): Builder => $query
+                    ->when($data['from'] ?? null, fn (Builder $q, string $date): Builder => $q->where('preorder_dispatch_on', '>=', $date))
+                    ->when($data['until'] ?? null, fn (Builder $q, string $date): Builder => $q->where('preorder_dispatch_on', '<=', $date))),
                 SelectFilter::make('shipping_provider')->label('Meio de entrega')->options([
                     'manual' => 'Entrega negociada',
                     'fake' => 'Entrega demonstrativa',

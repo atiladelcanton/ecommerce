@@ -168,7 +168,19 @@
 
     @if($product->availability === \App\Domain\Catalog\Enums\ProductAvailability::COMING_SOON)
         <p class="store-cart-feedback" role="status">Lançamento em breve. A compra ainda não está disponível.</p>
+        <x-store.launch-interest :product="$product" />
     @else
+    @if($isPreorder)
+        <div class="store-cart-feedback text-sm">
+            <x-store.preorder-dispatch :date="$product->preorder_dispatch_on" />
+            @if($product->preorder_starts_at && $product->preorder_ends_at)
+                <p>Período da pré-venda: de {{ $product->preorder_starts_at->format('d/m/Y H:i') }} a {{ $product->preorder_ends_at->format('d/m/Y H:i') }} ({{ config('app.timezone') }}).</p>
+            @endif
+            <p>{{ $product->preorder_unlimited ? 'Sem limite de unidades na pré-venda.' : 'Sujeito à disponibilidade do lote de pré-venda.' }} O prazo da transportadora é contado separadamente.</p>
+        </div>
+    @elseif($product->availability->isPurchasable() && ! $preparationError)
+        <x-store.preparation :days="$preparationDays" />
+    @endif
     <button type="button" wire:click="add" wire:loading.attr="disabled" wire:target="add,selectOption,selectCombination" class="store-button product-detail-add" @disabled(! $canPurchase)>
         <x-heroicon-o-shopping-cart class="size-5" aria-hidden="true" />
         <span wire:loading.remove wire:target="add">Adicionar ao carrinho</span>
@@ -176,7 +188,11 @@
     </button>
     @if(! $canPurchase)
         <p class="store-cart-feedback">
-            @if($product->variants->where('is_active', true)->isNotEmpty() && ! $selectedVariant)
+            @if($preorderProblem)
+                {{ $preorderProblem }}
+            @elseif($preparationError)
+                {{ $preparationError }}
+            @elseif($product->variants->where('is_active', true)->isNotEmpty() && ! $selectedVariant)
                 {{ $combinations === [] && $fields === [] ? 'Nenhuma opção disponível no momento.' : 'Escolha uma opção disponível para comprar.' }}
             @else
                 Produto sem estoque disponível para compra.
@@ -184,7 +200,7 @@
         </p>
     @endif
 
-    @if($quoteUrl || $variantQuoteUrls)
+    @if(! $isPreorder && ($quoteUrl || $variantQuoteUrls) && (! $selectedVariant || ($canPurchase && isset($variantQuoteUrls[$selectedVariant->id]))))
         <a class="store-button product-detail-quote"
             @if($product->variants->where('is_active', true)->isNotEmpty())
                 href="{{ $selectedVariant ? ($variantQuoteUrls[$selectedVariant->id] ?? '#') : '#' }}"

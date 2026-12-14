@@ -2,6 +2,8 @@
 
 ## Arquitetura e capacidades
 
+Preparação do produto não integra a estimativa do Melhor Envio nem é somada a `local_pickup.ready_days`. Carrinhos com preparação positiva ou pré-venda não oferecem retirada; o recurso permanece nos demais carrinhos quando habilitado. A cotação assistida não estende o hold inicial da pré-venda. Ver [lançamento e preparação](commercial-launch.md).
+
 O checkout usa `QuoteShippingAction`, que consulta `ShippingProviderRegistry::enabled()`. O Registry resolve somente adapters registrados e integrações ativas. Não existe fallback automático de frete fictício. `FakeShippingProvider` é utilizado explicitamente pelas fixtures de testes; não consta no registro da aplicação.
 
 Contratos:

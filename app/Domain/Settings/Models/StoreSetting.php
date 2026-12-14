@@ -14,6 +14,7 @@ final class StoreSetting extends Model
 
     protected $fillable = [
         'store_name',
+        'preparation_days',
         'template_id',
         'logo_path',
         'color_primary',
@@ -39,11 +40,21 @@ final class StoreSetting extends Model
         'shipping_origin_zip_code',
         'blog_enabled',
         'blog_show_on_home',
+        'cookie_notice_title',
+        'cookie_notice_message',
+        'cookie_notice_categories',
+        'cookie_consent_version',
     ];
 
     protected function casts(): array
     {
-        return ['template_id' => 'integer', 'blog_enabled' => 'boolean', 'blog_show_on_home' => 'boolean'];
+        return [
+            'template_id' => 'integer',
+            'preparation_days' => 'integer',
+            'blog_enabled' => 'boolean',
+            'blog_show_on_home' => 'boolean',
+            'cookie_consent_version' => 'integer',
+        ];
     }
 
     protected $hidden = ['singleton'];

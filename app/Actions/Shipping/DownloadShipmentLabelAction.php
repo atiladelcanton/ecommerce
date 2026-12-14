@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Shipping;
 
+use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Shipping\Contracts\ShipmentLabelProvider;
 use App\Domain\Shipping\Data\ShipmentLabelFile;
 use App\Domain\Shipping\Enums\ShipmentStatus;
@@ -18,6 +19,13 @@ final class DownloadShipmentLabelAction
 
     public function execute(Shipment $shipment, string $format): ShipmentLabelFile
     {
+        $order = $shipment->order()->firstOrFail();
+        if ($order->hasPreorder()) {
+            if ($order->status === OrderStatus::CANCELLED) {
+                throw ValidationException::withMessages(['shipping' => 'Esta pré-venda foi cancelada.']);
+            }
+            $order->assertFulfillablePreorder();
+        }
         $this->connection->execute($shipment);
         $provider = $this->providers->get($shipment->provider);
         if (! $provider instanceof ShipmentLabelProvider || ! $shipment->external_id || ! in_array($shipment->status, [ShipmentStatus::LABEL_GENERATED, ShipmentStatus::POSTED, ShipmentStatus::DELIVERED, ShipmentStatus::PAUSED, ShipmentStatus::SUSPENDED, ShipmentStatus::UNDELIVERED], true)) {

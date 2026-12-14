@@ -66,6 +66,21 @@ final class CatalogAdminTest extends TestCase
         $this->assertSame('Em breve', ProductResource::availabilityOptions()['coming_soon']);
     }
 
+    public function test_preorder_can_be_saved_without_window_and_with_explicit_unlimited_capacity(): void
+    {
+        $date = now()->addWeek()->toDateString();
+        Livewire::test(CreateProduct::class)
+            ->fillForm($this->productData(['availability' => 'preorder', 'preorder_dispatch_on' => $date, 'preorder_unlimited' => true]))
+            ->call('create')->assertHasNoFormErrors();
+        $product = Product::query()->sole();
+        $this->assertSame('preorder', $product->availability->value);
+        $this->assertSame($date, $product->preorder_dispatch_on->toDateString());
+        $this->assertNull($product->preorder_starts_at);
+        $this->assertNull($product->preorder_ends_at);
+        $this->assertTrue($product->preorder_unlimited);
+        $this->assertNull($product->preorder_limit);
+    }
+
     public function test_optional_promotional_price_accepts_zero_and_empty_to_disable_sale(): void
     {
         Livewire::test(CreateProduct::class)
