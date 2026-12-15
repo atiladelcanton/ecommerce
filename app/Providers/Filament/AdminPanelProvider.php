@@ -42,7 +42,7 @@ final class AdminPanelProvider extends PanelProvider
             ->simplePageMaxContentWidth(Width::Medium)
             ->sidebarWidth('15.5rem')
             ->collapsibleNavigationGroups(false)
-            ->navigationGroups(['Painel', 'Catálogo', 'Conteúdo', 'Conteúdo da loja', 'Vendas', 'Configurações', 'Ajuda', 'Acessos'])
+            ->navigationGroups(['Painel', 'Catálogo', 'Conteúdo', 'Conteúdo da loja', 'Vendas', 'Analytics', 'Configurações', 'Ajuda', 'Acessos'])
             ->darkMode(false)
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn (): string => view('filament.components.admin-shortcuts')->render())
             ->viteTheme('resources/css/filament/admin/theme.css')

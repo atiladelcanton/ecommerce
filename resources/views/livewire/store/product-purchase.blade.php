@@ -1,4 +1,4 @@
-<div class="product-purchase">
+<div class="product-purchase" data-analytics-product="{{ $product->id }}" data-category-id="{{ $product->category_id }}" data-variant-id="{{ $selectedVariant?->id }}">
     <div class="product-detail-price" aria-live="polite">
         @if($product->variants->where('is_active', true)->isNotEmpty() && ! $selectedVariant)
             <p class="text-sm text-store-muted">A partir de</p>
@@ -201,7 +201,7 @@
     @endif
 
     @if(! $isPreorder && ($quoteUrl || $variantQuoteUrls) && (! $selectedVariant || ($canPurchase && isset($variantQuoteUrls[$selectedVariant->id]))))
-        <a class="store-button product-detail-quote"
+        <a class="store-button product-detail-quote" data-analytics-product-whatsapp
             @if($product->variants->where('is_active', true)->isNotEmpty())
                 href="{{ $selectedVariant ? ($variantQuoteUrls[$selectedVariant->id] ?? '#') : '#' }}"
                 aria-disabled="{{ $selectedVariant ? 'false' : 'true' }}"

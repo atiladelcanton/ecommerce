@@ -188,3 +188,20 @@ O HTML de `content` é sanitizado por `ProductDescription` (mesmo sanitizador do
 Migration incremental `2026_12_13_000002_add_cookie_consent_to_store_settings.php` adiciona ao singleton `store_settings`: `cookie_notice_title` (VARCHAR 255 nullable), `cookie_notice_message` (TEXT nullable), `cookie_notice_categories` (TEXT nullable) e `cookie_consent_version` (unsigned integer, default 1). Os três primeiros são textos simples sanitizados por escape na renderização; o último versiona a manifestação do visitante e é incrementado quando o conteúdo relevante muda. Nenhuma tabela de visitantes, IP ou rastreamento é criada.
 
 As categorias técnicas de cookies ficam em `config/cookies.php`. A preferência do visitante é persistida somente em cookie criptografado `saba_cookie_consent` (JSON com versão, data, expiração e categorias aceitas), com validade padrão de 180 dias. Detalhes em `docs/privacy-and-cookies.md`.
+
+## Analytics próprio (2026-12-14)
+
+Migrations incrementais `2026_12_14_000001_create_analytics_tables.php` e `2026_12_15_000001_create_analytics_consolidated_tables.php` criam tabelas isoladas. Nenhuma tabela comercial de catálogo, pedido, pagamento ou frete é alterada:
+
+- `analytics_visitors`: `id`, `visitor_uuid` único, `first_seen_at`, `last_seen_at` indexado, `identity_expires_at` indexado e `revoked_at` nullable indexado. Datas em UTC com precisão de milissegundos.
+- `analytics_sessions`: UUID único, FK `visitor_id` em cascata, `started_at`, `last_activity_at` indexado, `last_page_at`, `landing_page`/`exit_page`, `referrer_domain`, `traffic_source` (`direct_unknown` por padrão), UTMs (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`), geografia (`country_code`, `region_code`, `region_name`, `city`), dispositivo (`device_type`, `browser`, `operating_system`), `page_views_count`, `engagement_ms`; índices por visitante/data e `started_at`.
+- `analytics_events`: UUID único, FK `session_id` em cascata, `event_name`, `page_path`, IDs opcionais de `product`, `variant`, `category` e `order`, `quantity`, `value_cents`, `properties` JSON, `occurred_at`, `received_at` indexado; índices por sessão/data, evento/data e `order_id`/evento.
+- `analytics_order_attributions`: PK/FK `order_id` em cascata, FK `session_id`, `consent_version`, `consent_expires_at`, `created_at` indexado, `purchase_recorded_at` nullable com índice composto por pedido.
+- `analytics_daily_sessions`: `date` local indexada, `session_id`/`visitor_id`, `started_at`, dimensões de aquisição/geografia/tecnologia, `page_views_count`, `engagement_ms`, flags de bounce/engajamento e `consolidated_at`; único por `(date, session_id)` e índices por data + dimensão.
+- `analytics_daily_events`: `date`, `event_uuid` único, `session_id`/`visitor_id`, `event_name`, `page_path`, IDs opcionais, `quantity`, `value_cents`, `search_term`, `occurred_at` e `consolidated_at`; índices por data + evento/produto/categoria/path/busca.
+
+A migration `2026_12_15_000002_add_analytics_settings_to_store_settings.php` adiciona `analytics_enabled`, `analytics_exclude_admins`, `analytics_exclude_bots`, `analytics_retention_days` e `analytics_consolidated_retention_months` em `store_settings`.
+
+A revisão `2026_12_15_000003_complete_analytics_reporting.php` adiciona as opções JSON em `store_settings`, índice por `session_id` em `analytics_daily_sessions` e os campos agregáveis `result_count` e `engagement_ms` em `analytics_daily_events`. Campos de fatos anteriores à revisão ficam nulos até uma reconsolidação com os brutos ainda presentes.
+
+Não há IP, latitude/longitude, CEP, user agent bruto ou dados de cartão nessas tabelas. Colunas monetárias são inteiros em centavos. O prune e o reconcile usam transações/lotes e o cache `database`; detalhes operacionais em `docs/analytics.md` e `docs/analytics-maintenance.md`.

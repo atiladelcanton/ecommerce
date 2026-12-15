@@ -8,6 +8,7 @@ use App\Domain\Payment\Contracts\PaymentGateway;
 use App\Domain\Payment\Data\PaymentRequest;
 use App\Domain\Payment\Data\PaymentResult;
 use App\Domain\Payment\Enums\PaymentStatus;
+use App\Domain\Payment\Exceptions\CheckoutRejected;
 use App\Domain\Payment\Models\PaymentIntegration;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -193,6 +194,9 @@ final class AsaasGateway implements PaymentGateway
             ]);
             if ($response->serverError() || in_array($response->status(), [408, 409, 425, 429], true)) {
                 throw new \RuntimeException('Resultado inconclusivo ao criar checkout Asaas.');
+            }
+            if ($response->clientError()) {
+                throw CheckoutRejected::withMessages(['payment' => 'Não foi possível iniciar seu pagamento. Tente novamente ou entre em contato com a loja.']);
             }
             throw ValidationException::withMessages(['payment' => 'Não foi possível iniciar seu pagamento. Tente novamente ou entre em contato com a loja.']);
         }

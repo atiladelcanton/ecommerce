@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Payment;
 
+use App\Actions\Analytics\RecordOrderAnalytics;
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Coupon\ManageCouponUsageAction;
 use App\Domain\Order\Enums\OrderStatus;
@@ -50,6 +51,7 @@ final class ReconcileHostedPaymentAction
                     return; // Older/out-of-order provider snapshot must not undo a refund.
                 }
                 if ($locked->status === PaymentStatus::APPROVED && ! $locked->needs_review) {
+                    RecordOrderAnalytics::purchaseAfterCommit($order->id);
                     return;
                 }
                 // A delayed approval of an earlier attempt must not silently approve a second charge.
@@ -58,6 +60,7 @@ final class ReconcileHostedPaymentAction
                 if ($alreadyPaid) {
                     $locked->update(['status' => PaymentStatus::APPROVED, 'needs_review' => true,
                         'review_reason' => 'Cobrança adicional aprovada para pedido já pago: verificar reembolso.']);
+                    RecordOrderAnalytics::purchaseAfterCommit($order->id);
                     return;
                 }
                 try {
@@ -71,6 +74,7 @@ final class ReconcileHostedPaymentAction
                         'review_reason' => 'Pagamento recebido, mas o estoque/pedido exige tratamento manual.']);
                     $order->update(['payment_status' => PaymentStatus::APPROVED]);
                     app(ManageCouponUsageAction::class)->consume($order);
+                    RecordOrderAnalytics::purchaseAfterCommit($order->id);
                 }
                 return;
             }
@@ -80,6 +84,7 @@ final class ReconcileHostedPaymentAction
                 if ($status === 'refunded') {
                     $order->update(['payment_status' => PaymentStatus::REFUNDED]);
                     app(\App\Domain\Influencer\Services\SyncInfluencerCommission::class)->execute($order, 'refunded');
+                    RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->refund($locked));
                 }
                 // Refund is not an automatic return of goods to physical inventory.
                 return;
@@ -91,6 +96,7 @@ final class ReconcileHostedPaymentAction
                 }
                 $newStatus = $status === 'failed' ? PaymentStatus::FAILED : PaymentStatus::CANCELLED;
                 $locked->update(['status' => $newStatus, 'checkout_url' => null]);
+                RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->paymentFailed($locked));
                 if ($order->payment_status !== PaymentStatus::APPROVED) {
                     $otherActive = $order->payments()->whereKeyNot($locked->id)->where('status', PaymentStatus::PENDING->value)->exists();
                     if (! $otherActive) {

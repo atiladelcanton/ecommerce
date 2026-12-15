@@ -17,6 +17,65 @@ final class BundledHelpArticles
         static $articles = null;
 
         return $articles ??= [
+            'analytics' => <<<'ARTICLE_ANALYTICS_END'
+## Comece pelo objetivo
+
+No painel, abra **Analytics** para medir a jornada consentida na loja. Pelo menu **Ajuda e tutoriais → Analytics**, escolha um guia. Em qualquer tela do Analytics, o botão **Ajuda desta tela** abre o artigo correspondente. Os guias não concedem permissões: relatórios e diagnóstico exigem acesso de leitura; Configurações exige permissão de gerenciamento.
+
+- Para entender volume e comportamento: [Visão geral](?topico=analytics-visao-geral), [Tempo real](?topico=analytics-tempo-real), [Público](?topico=analytics-publico), [Aquisição](?topico=analytics-aquisicao), [Localização](?topico=analytics-localizacao) e [Tecnologia](?topico=analytics-tecnologia).
+- Para melhorar a vitrine e vender: [Navegação](?topico=analytics-navegacao), [Pesquisas](?topico=analytics-pesquisas), [Produtos](?topico=analytics-produtos), [Eventos](?topico=analytics-eventos), [Conversão](?topico=analytics-conversao) e [Retenção](?topico=analytics-retencao).
+- Para verificar a operação: [Configurações](?topico=analytics-configuracoes) e [Diagnóstico](?topico=analytics-diagnostico).
+
+## Período e comparação
+
+As datas incluem o primeiro e o último dia, no fuso da loja (horário de Brasília, configuração padrão). **Hoje** conta desde a meia-noite até o que já foi consolidado. **Ontem** seleciona o dia anterior. **Últimos 7, 15, 30 ou 90 dias** incluem hoje; por exemplo, no dia 15, os últimos 7 dias começam no dia 9. **Mês atual** vai do dia 1 até hoje; **Mês anterior** usa todo o mês civil anterior. No **Personalizado**, escolha início e fim; datas futuras não são incluídas e o recorte tem limite de 730 dias, sem garantia de que todo esse histórico ainda exista.
+
+**Comparar com período anterior** usa os mesmos filtros e o intervalo imediatamente anterior com o mesmo número de dias. Por exemplo: de 9 a 15, compare com 2 a 8. Não é necessariamente o mês anterior. A caixa de comparação mostra visitantes, sessões e ocorrências; alguns cartões mostram também a variação percentual. Sem base comparável, aparece um traço (`—`) ou não há variação. Atenção: hoje pode estar incompleto, enquanto o dia anterior já terminou.
+
+## Filtros e combinações
+
+As telas consolidadas compartilham os filtros abaixo. O início é **Últimos 30 dias**. Clique em **Aplicar filtros** e use **Limpar filtros** para voltar ao padrão. Opções de dimensões vêm dos valores já observados; as de produto/categoria vêm do catálogo. Listas e rankings têm limites: nem todo valor histórico precisa aparecer como opção. Tempo real, Configurações e Diagnóstico não usam esses recortes.
+
+| Filtro | O que muda e como usar |
+|---|---|
+| Origem (canal) | Classificação da sessão: direto/desconhecido, busca orgânica, busca paga, campanha paga, redes sociais, e-mail, referência ou outros, conforme dados disponíveis. Ex.: escolha **Redes sociais** para comparar esse tráfego. Não há um seletor separado para domínio de referência. |
+| Mídia | Valor UTM de mídia, como `cpc` ou `email`. Não é sinônimo de canal. Combine com **Campanha** para analisar somente a mídia usada na promoção. |
+| Campanha | Nome UTM recebido no acesso, como `volta-as-aulas`. Combine com **Origem** ou **Mídia**. Links sem o parâmetro não entram nesse recorte; não há filtro separado para `utm_source` (disponível no relatório Aquisição). |
+| País, Estado e Cidade | Localização conhecida da sessão. País usa código (ex.: BR), estado usa o código registrado e cidade o nome registrado. Combine país/estado para evitar confundir cidades homônimas. Só traz sessões com os valores escolhidos. Esses filtros não usam endereço de entrega. |
+| Dispositivo | Tipo reconhecido, como computador, celular e tablet. Combine **Celular** com campanha para saber se ela atrai público móvel. A classificação pode ser desconhecida. |
+| Navegador | Família identificada (ex.: Chrome). Combine com dispositivo para investigar um problema de navegação; o sistema operacional aparece em Tecnologia, mas não é um filtro separado. |
+| Produto | Restringe eventos com esse produto associado e vendas com o item correspondente. Use em Produtos e Conversão. Não transforma uma busca genérica, uma visita à home ou uma cotação sem ID em evento desse produto. |
+| Categoria | Restringe eventos com essa categoria e itens vendidos de produtos associados. Combine com Produto somente quando fizer sentido. A categoria comercial consultada pode mudar após uma reorganização do catálogo. |
+| Evento | Escolhe um tipo, como Visualização de página ou Busca sem resultado. Afeta a população de sessões e as ocorrências; uma tabela de outro tipo pode ficar vazia. Em Pesquisas, selecionar **Busca sem resultado** restringe inclusive o denominador: 100% nesse recorte não é a taxa geral. |
+
+Os filtros combinados são cumulativos. Origem, tecnologia e geografia usam a sessão original; vendas e eventos podem ocorrer depois do início da sessão. Os totais de visitas e de eventos podem, por isso, usar datas diferentes. Exemplos: **Celular + Campanha** em Aquisição, **BR + SP** em Localização, **Produto + Últimos 30 dias** em Produtos. Limpe filtros de evento/produto/categoria quando quiser medir toda a jornada, não só ocorrências marcadas. Clique no título de uma coluna para ordenar as linhas retornadas, novamente para inverter, e use a paginação no final da tabela. A ordenação não inclui itens fora do ranking consultado.
+
+## Glossário com exemplos
+
+| Indicador | Significado e exemplo ilustrativo |
+|---|---|
+| Visitante único | Identidade consentida, contada uma vez no recorte. Uma identidade que acessou na segunda e na terça continua sendo uma, não duas. Não equivale a pessoa física: dois navegadores podem gerar duas identidades. |
+| Visitante novo / recorrente | Novo: primeira visita observada no intervalo. Recorrente: já aparece antes no histórico disponível. O expurgo pode ocultar visitas antigas. |
+| Sessão / visualização | Sessão é uma visita agrupada pela inatividade configurada. Visualização é uma página vista. Uma identidade pode fazer 2 sessões e abrir 5 páginas; os três totais seriam 1, 2 e 5. |
+| Visitante ativo recentemente | Identidade com atividade registrada nos últimos cinco minutos. Não prova que a pessoa ainda está olhando a tela. |
+| Engajamento | Sessão engajada: ao menos duas páginas, 10 segundos ativos observados ou compra elegível no recorte. Taxa = sessões engajadas ÷ sessões. 30 de 50 = 60%. |
+| Tempo médio de engajamento | Soma do tempo ativo medido ÷ sessões, e não o tempo total com a aba aberta. 120 segundos em 6 sessões = 20 segundos por sessão. |
+| Taxa de rejeição / páginas por sessão | Rejeição = sessões não engajadas ÷ sessões. Se 30 de 50 engajaram, rejeição é 40%. 100 páginas em 50 sessões = 2 páginas por sessão. |
+| Origem / canal / referrer | Canal é a classificação da origem, como redes sociais. Referrer é o domínio de referência quando detectado, não o endereço completo da página. Direto/desconhecido não significa necessariamente URL digitada. |
+| Campanha UTM | Etiquetas no link divulgado. `utm_campaign` identifica a campanha, `utm_medium` a mídia e `utm_source` a plataforma/origem declarada. Ex.: `inverno`, `cpc`, `google`. |
+| Impressão / clique / CTR | Impressão de banner é exibição observada; clique é a interação registrada. CTR = cliques ÷ impressões × 100 (10 ÷ 200 = 5%). O relatório mostra ocorrências, **não** um CTR pronto nem necessariamente por banner. Não divida cliques de WhatsApp por impressões de banner. |
+| Conversão / taxa | Sessões ou visitantes do recorte que compraram ÷ suas respectivas bases. 4 sessões convertidas de 80 = 5%, mesmo se uma fez dois pedidos. Em Produtos a base são pares produto/sessão com visualização, e a compra deve ocorrer depois. |
+| Pedido criado / pagamento aprovado | Pedido criado indica registro da intenção, inclusive aguardando frete/pagamento. Só aprovação elegível em produção conta como compra atribuída. |
+| Receita atribuída / ticket médio | Total comercial dos pedidos aprovados atribuídos no recorte, antes de estornos; ticket = receita ÷ pedidos. R$ 500 em 5 pedidos = R$ 100. O Financeiro tem outra finalidade e inclui operações sem atribuição. |
+| Valor dos itens / receita líquida | Com o recorte de produto ou categoria, soma-se o valor histórico dos itens, sem frete e antes de desconto do pedido: 2 itens de R$ 100 = R$ 200, ainda que o cliente tenha usado cupom de R$ 20. Não é receita líquida ou margem. |
+| Abandono de carrinho / checkout | Estimativa entre sessões com adição/início já fora da janela de espera: sem pedido posterior observado ÷ base madura. 8 sem pedido entre 20 = 40%. Não rastreia cada carrinho; pedido criado e pendente não é abandono automaticamente. |
+| Coorte / retenção D1, D7 e D30 | Coorte é o grupo da semana da primeira visita observada. Retenção é retorno no dia exato após essa visita. Em uma base madura de 50 visitantes, 5 voltaram no sétimo dia: D7 = 10%. Não é retorno acumulado até o dia 7. |
+| Recompra | Clientes cadastrados com dois ou mais pedidos atribuídos ÷ cadastrados com algum pedido atribuído no período. 3 de 15 = 20%. Não mede retorno para navegar, não inclui convidados. |
+
+## Zero, desconhecido e atualização
+
+**0** significa que não se observou nenhuma ocorrência no recorte, não que ela seja impossível. **Desconhecido** indica que um atributo (por exemplo, cidade) não foi identificado. **`—`** indica base ou informação indisponível, como D30 numa coorte recente. Fatos são atualizados normalmente a cada 15 minutos; Tempo real consulta os cinco minutos recentes e atualiza a tela a cada 30 segundos quando visível. Diferenças entre eles são esperadas. Revise consentimento, filtros e [Diagnóstico](?topico=analytics-diagnostico) antes de concluir que a loja não teve visitas.
+ARTICLE_ANALYTICS_END,
             'influenciadores' => <<<'ARTICLE_INFLUENCIADORES_END'
 ## Para que serve o módulo Influenciadores?
 
@@ -2544,6 +2603,209 @@ Use **Variações** apenas quando o comprador precisa **escolher entre opções 
 
 O formulário não está limitado a roupas: os exemplos são sugestões, não opções fixas. Você pode criar características como `Tipo de rosca`, `Sabor`, `Gramatura`, `Espessura`, `Quantidade por pacote`, `Acabamento`, `Comprimento` ou qualquer outra relevante ao seu catálogo.
 ARTICLE_VARIACOES_END,
+            'analytics-visao-geral' => <<<'ARTICLE_ANALYTICS_VISAO_GERAL_END'
+## Resumo da loja
+
+Abra **Analytics → Visão geral** para saber como está a audiência e se ela está avançando para a compra. É o ponto de partida para responder “quantas pessoas acessaram hoje?”, lembrando que **Visitantes únicos** são identidades consentidas, não pessoas físicas. Em **Hoje**, o número inclui somente a parte já consolidada (normalmente a cada 15 minutos).
+
+## Indicadores e gráficos
+
+Sessões são visitas; visualizações somam páginas nas sessões iniciadas no recorte. Páginas por sessão e tempo médio dividem o total de visualizações e de tempo ativo, respectivamente, pelas sessões. Engajamento considera duas páginas, 10 segundos ativos ou compra; rejeição é seu complemento. A conversão divide sessões que compraram pelas sessões do recorte. Pedidos atribuídos e receita usam aprovações elegíveis na data da aprovação. Um pagamento pode entrar aqui mesmo que sua sessão original seja anterior ao recorte, sem inflar a conversão dessa população.
+
+No gráfico de evolução, compare barras de visitantes, sessões e pedidos por data (ou mês em períodos longos); não some as barras de visitantes para obter únicos. Os rankings mostram origens, dispositivos e páginas mais vistas; o funil exige a sequência de etapas na mesma sessão. Se quiser detalhes de um segmento, abra o relatório específico. Não há uma tabela geral de pedidos individuais.
+
+## Exemplo de decisão
+
+Selecione **Hoje**, retire os demais filtros e anote visitantes; depois compare **Últimos 7 dias** com o intervalo anterior e filtre **Celular** se a queda só aparece nessa origem de acesso. Use [os filtros compartilhados](?topico=analytics#filtros-e-combinacoes) para cruzar campanha e dispositivo. `—` indica falta de base ou histórico; 0 compras não descarta pedidos no Financeiro. Para confirmar coleta imediata, use [Tempo real](?topico=analytics-tempo-real).
+ARTICLE_ANALYTICS_VISAO_GERAL_END,
+            'analytics-tempo-real' => <<<'ARTICLE_ANALYTICS_TEMPO_REAL_END'
+## Ver a atividade recente
+
+Abra **Analytics → Tempo real** para verificar se os acessos consentidos estão chegando, por exemplo, logo depois de publicar uma campanha. O painel consulta os últimos cinco minutos e se atualiza a cada 30 segundos enquanto a tela está visível. Não há seletor de período, de dimensão nem comparação com o dia anterior.
+
+## O que a janela mostra
+
+Visitantes online são identidades com atividade recente; sessões ativas são sessões que tiveram atividade na janela. Páginas vistas contam visualizações e eventos recentes contam ocorrências, não pessoas. Os rankings mostram páginas com mais visualizações, dispositivos e origens das sessões ativas. A tabela lista até 20 eventos recentes com nome, página e horário; não mostra pessoas, termos livres nem parâmetros de URL. Se nenhum acesso estiver habilitado ou a janela não tiver eventos, a tela pode ficar zerada mesmo com histórico em outros relatórios.
+
+## Teste de operação
+
+Em outro navegador, sem login administrativo, aceite **Análise**, visite a vitrine e abra um produto. Espere o envio e a atualização da tela. Uma visualização consentida recente deve ser compatível com a atividade observada. Depois olhe [Diagnóstico](?topico=analytics-diagnostico) para testar consolidação. Os relatórios consolidados têm janelas e ritmos diferentes; não compare o total de cinco minutos com a coluna **Hoje** como se fossem a mesma métrica.
+ARTICLE_ANALYTICS_TEMPO_REAL_END,
+            'analytics-publico' => <<<'ARTICLE_ANALYTICS_PUBLICO_END'
+## Conhecer quem retorna
+
+Abra **Analytics → Público** para planejar horários e entender a participação de novos visitantes e recorrentes. Novo é quem tem primeira visita observada no recorte; recorrente já tinha atividade no histórico anterior. Um novo navegador ou histórico expurgado pode mudar essa classificação. Não é cadastro de cliente.
+
+## Interpretar os números
+
+Sessões por visitante = sessões ÷ visitantes; 30 visitas de 20 identidades dão 1,5. Engajamento é a proporção de sessões engajadas (duas páginas, 10 segundos ativos ou compra). Páginas por sessão e tempo médio medem profundidade e tempo ativo por sessão, não duração da aba. A rejeição, mostrada em Visão geral e Navegação, é o complemento da taxa de engajamento. Use as barras por dia da semana e hora local para localizar picos de início de sessões, a frequência para distinguir uma visita de várias e a evolução para acompanhar mudanças no período. Não há lista individual de visitantes.
+
+## Exemplo de decisão
+
+Compare **Últimos 30 dias** com o período anterior. Cruze **Dispositivo** e **Origem** conforme o [guia de filtros](?topico=analytics#filtros-e-combinacoes). Se sessões móveis se concentram à noite, teste o horário de divulgação e compare engajamento depois, sem assumir causalidade. Poucas identidades, histórico curto ou falta de consentimento reduzem a amostra; o relatório consolida normalmente a cada 15 minutos.
+ARTICLE_ANALYTICS_PUBLICO_END,
+            'analytics-aquisicao' => <<<'ARTICLE_ANALYTICS_AQUISICAO_END'
+## Descobrir de onde chegam as visitas
+
+Abra **Analytics → Aquisição** para comparar canais e campanhas. O relatório mostra sessões, novos visitantes observados, conversão por sessão (sessões convertidas ÷ sessões) e receita atribuída. O gráfico acompanha visitantes, sessões e pedidos no tempo. Os rankings separam canal, `utm_source` (origem declarada), `utm_medium` (mídia), `utm_campaign` e domínio de referência, quando disponíveis.
+
+## Ler a tabela de campanhas
+
+A tabela junta sessões, pedidos, conversão e receita por `utm_campaign`. Compare volume e taxa: uma campanha pode trazer mais pedidos, outra converter melhor. Campanhas sem etiqueta não entram nessa tabela. **Direto / desconhecido** também pode ser falta de origem detectável. Receita é atribuída a compra aprovada, não a todo o tráfego ou faturamento; a sessão original pode ter começado antes do recorte.
+
+## Exemplo de decisão
+
+Para descobrir qual campanha gera mais compras, selecione **Últimos 30 dias**, use as colunas **Pedidos** e **Conversão**, e compare `inverno` com `volta-as-aulas`. Depois combine **Campanha + Mídia** (por exemplo, `cpc`) ou **Origem + Dispositivo** para separar públicos. Veja [como combinar filtros](?topico=analytics#filtros-e-combinacoes). Se nenhuma campanha aparecer, verifique os links divulgados, o consentimento e a última consolidação, normalmente a cada 15 minutos. O relatório não calcula custo por aquisição ou retorno sobre gasto em anúncios.
+ARTICLE_ANALYTICS_AQUISICAO_END,
+            'analytics-localizacao' => <<<'ARTICLE_ANALYTICS_LOCALIZACAO_END'
+## Entender a origem geográfica
+
+Abra **Analytics → Localização** ao planejar entrega, campanhas regionais ou eventos presenciais. Os cartões mostram sessões com país reconhecido, sessões sem localização, cobertura geográfica (sessões com país ÷ total) e conversão por sessão. País conhecido não garante estado ou cidade. Os rankings de país, estado/região e cidade resumem sessões, visitantes, conversão e receita dos agrupamentos conhecidos; a conversão é de sessões selecionadas que compraram, não uma taxa da população da cidade.
+
+## Usar os recortes
+
+Para descobrir de quais cidades vêm as visitas, mantenha o período amplo e consulte o ranking **Cidades**. Depois combine **País + Estado**, por exemplo BR e SP, ou **Cidade + Campanha** para estudar uma divulgação local. Veja [os filtros compartilhados](?topico=analytics#filtros-e-combinacoes). Compare o tamanho do grupo antes de decidir: 1 compra em 2 sessões não torna aquela cidade melhor que outra com 20 compras em 100.
+
+## Por que a cidade é desconhecida?
+
+Dependemos de Cloudflare autorizado e de uma origem reconhecida pelo servidor. VPNs e redes intermediárias também podem reduzir a precisão. A localização não é endereço de entrega nem GPS; não há mapa, rua ou IP no relatório. Se o ranking estiver vazio, confira cobertura e [Diagnóstico](?topico=analytics-diagnostico). Dados novos aparecem após consolidação, normalmente em até um ciclo de 15 minutos.
+ARTICLE_ANALYTICS_LOCALIZACAO_END,
+            'analytics-tecnologia' => <<<'ARTICLE_ANALYTICS_TECNOLOGIA_END'
+## Priorizar dispositivos e navegadores
+
+Abra **Analytics → Tecnologia** para identificar como a vitrine é acessada e onde vale testar primeiro. Sessões medem visitas; engajamento e conversão mostram, respectivamente, a proporção de sessões engajadas e de sessões que compraram; páginas por sessão mede a profundidade média. Os rankings separam dispositivo, navegador e sistema operacional. Na tabela, cada combinação identifica sessões e visitantes; uma identidade pode aparecer em mais de um agrupamento, por isso não some as linhas para obter visitantes únicos.
+
+## Exemplo de decisão
+
+Para investigar qual dispositivo gera mais vendas, consulte o ranking **Dispositivos**, compare receita e conversão e alterne o filtro **Dispositivo** em Conversão para conferir o cartão de pedidos atribuídos. Cruze **Celular + Navegador** e compare com computador no mesmo intervalo; use [o guia de filtros](?topico=analytics#filtros-e-combinacoes). Se o acesso móvel é alto e a conversão baixa, teste fotos, escolha de variação e checkout nesse aparelho antes de concluir que ele é a causa.
+
+## Limites
+
+Tipo de aparelho, sistema ou navegador podem estar não identificados. Não há medida de velocidade, modelo do celular ou lista de pessoas. Uma combinação com poucos acessos pode ter taxa instável. Os dados são consolidados normalmente a cada 15 minutos.
+ARTICLE_ANALYTICS_TECNOLOGIA_END,
+            'analytics-navegacao' => <<<'ARTICLE_ANALYTICS_NAVEGACAO_END'
+## Descobrir como as páginas são usadas
+
+Abra **Analytics → Navegação** para entender entradas, saídas e caminhos comuns. Os cartões mostram páginas vistas pelas sessões do recorte, páginas por sessão, sessões engajadas e taxa de rejeição. Entradas e saídas usam a primeira e a última página conhecida da sessão, não necessariamente as páginas em que o visitante decidiu entrar ou sair. O ranking de transições conta pares de páginas consecutivas observadas na mesma sessão; não reconstrói toda a jornada de uma pessoa.
+
+## Ler permanência e próximos passos
+
+A tabela **Permanência por página** mostra visualizações e soma do tempo ativo observado por página. Não é média de permanência nem mede o tempo total com a aba aberta. `—` indica falta de leitura de tempo ativo. Se o monitoramento estiver desligado, pode haver visualizações sem tempo medido. Páginas restritas ou fora da coleta não aparecem.
+
+## Exemplo de decisão
+
+Use **Últimos 15 dias + Celular** para descobrir se a página de categoria leva à página de produto; combine campanha se o problema ocorre só em um anúncio. Veja [os filtros comuns](?topico=analytics#filtros-e-combinacoes). O filtro **Evento** pode ocultar as medições de permanência se mostrar só visualizações. Muitas saídas numa página não provam erro: o visitante pode ter encontrado endereço ou telefone. O relatório é consolidado normalmente a cada 15 minutos.
+ARTICLE_ANALYTICS_NAVEGACAO_END,
+            'analytics-pesquisas' => <<<'ARTICLE_ANALYTICS_PESQUISAS_END'
+## Medir o que os clientes procuram
+
+Abra **Analytics → Pesquisas** para entender resultados da busca interna. Conta o envio pelo cabeçalho ou **Ver todos os resultados** do autocomplete; digitação, clique direto em um produto sugerido, recarga e reordenação de uma pesquisa não contam como novo envio. Uma nova busca intencional pelo mesmo termo conta. A pesquisa exige consentimento, navegador com o envio instrumentado e consolidação (normalmente a cada 15 minutos).
+
+## Cartões e tabela
+
+**Buscas** é o total de envios registrados. **Com resultado** retornou ao menos um produto; **Sem resultado** retornou zero. A taxa é `sem resultado ÷ total`: 3 de 12 = 25%. **Visitantes que buscaram** e **Sessões com busca** são distintos. A **Média de resultados** divide a soma dos resultados pela quantidade de buscas com contagem conhecida, incluindo zeros. Duas buscas com 8 e 0 produtos dão média 4. Buscas antigas sem contagem conhecida não entram nessa média.
+
+O ranking permite ordenar e paginar termos públicos reconhecidos no catálogo. Compare **Buscas**, **Sem resultado**, **Com resultado**, média, visitantes e sessões. A tabela não precisa somar o total: consultas livres, dados pessoais e termos que não podem ser confirmados aparecem somente em **Buscas sem termo exibido** e nos demais totais. Elas não podem ser identificadas nem recuperadas pelo painel.
+
+## Exemplo de decisão
+
+Use **Últimos 30 dias** e deixe **Evento** em **Todos** para medir a taxa geral. Ordene **Sem resultado** para descobrir termos públicos que merecem revisão de categoria, nomes ou filtros da vitrine. Muitas buscas sem termo indicam demanda não identificável, não revelam quais produtos faltam. Combine **Dispositivo + Origem** para investigar um segmento. Ao escolher **Busca sem resultado**, o denominador passa a conter só esse evento; 100% não é a taxa geral. Busca não tem produto ou categoria associado ao evento, então esses filtros podem esvaziar a tela mesmo com resultados de catálogo. Consulte a comparação compartilhada de sessões, visitantes e ocorrências; ela não é uma série específica de buscas, salvo quando a ocorrência foi restringida pelo filtro de evento. Se estiver vazio, limpe filtros e verifique coleta e consolidação em [Diagnóstico](?topico=analytics-diagnostico).
+ARTICLE_ANALYTICS_PESQUISAS_END,
+            'analytics-produtos' => <<<'ARTICLE_ANALYTICS_PRODUTOS_END'
+## Comparar interesse e vendas
+
+Abra **Analytics → Produtos** para encontrar itens muito vistos e pouco comprados. Visualizações e adições são ocorrências; um visitante pode gerar várias. Pedidos com produto são pedidos aprovados distintos, enquanto unidades somam a quantidade dos itens desses pedidos. O valor dos itens usa os preços históricos, sem frete e antes do desconto do pedido; não representa margem nem receita líquida.
+
+## Ler a tabela e os rankings
+
+Ordene desempenho por visualizações, adições, pedidos, unidades, valor ou conversão. A conversão por produto é a proporção de sessões que compraram depois de visualizar aquele produto. A taxa combinada usa pares de produto e sessão, não a média simples das taxas de cada linha. A taxa sem visualizações aparece como `—`. Os rankings destacam visualizações, valor dos itens e ocorrências de seleção de variação por ID. Não são vendas por variação. A mesma compra com dois produtos pode aparecer nas duas linhas, mas não deve ser somada como dois pedidos distintos.
+
+## Exemplo de decisão
+
+Escolha **Últimos 30 dias + Categoria**, ordene por visualizações e procure itens com muitas visitas e poucos pedidos. Abra o filtro **Produto** para revisar um item; combine com **Dispositivo** para testar a escolha de variação no celular. Use [os filtros compartilhados](?topico=analytics#filtros-e-combinacoes); seleções de evento removem as demais ocorrências. Revise fotos, preço, estoque e frete antes de concluir que há problema comercial. O relatório consolida a cada 15 minutos e vendas sem atribuição não entram.
+ARTICLE_ANALYTICS_PRODUTOS_END,
+            'analytics-eventos' => <<<'ARTICLE_ANALYTICS_EVENTOS_END'
+## Entender as interações registradas
+
+Abra **Analytics → Eventos** para conferir se ações como visualização, clique de banner, clique no WhatsApp, busca ou tentativas de pagamento estão chegando. O total soma ocorrências; tipos conta nomes distintos; sessões com eventos conta sessões únicas. Eventos por sessão = ocorrências ÷ sessões que fizeram pelo menos uma ação registrada. Um visitante com três cliques gera três ocorrências, um visitante e, se todos forem na mesma visita, uma sessão.
+
+## Ler a tabela sem confundir com vendas
+
+O ranking mostra a frequência dos tipos. A tabela mostra evento, total, visitantes, sessões e último horário no recorte. A mesma pessoa pode aparecer em vários tipos. Uma impressão de banner indica exibição observada; clique no WhatsApp não confirma atendimento, mensagem enviada nem compra. A tela não calcula CTR ou receita por evento; operações técnicas de pagamento podem incluir testes. Eventos que nunca aconteceram não precisam aparecer com linha zerada.
+
+## Exemplo de decisão
+
+Depois de publicar um banner, escolha **Hoje + Visualização de banner** e compare com **Clique em banner** no mesmo intervalo. Use **Campanha** ou **Dispositivo** para testar um público; filtros de produto e categoria só incluem ocorrências marcadas com esses dados. Veja [o guia de filtros](?topico=analytics#filtros-e-combinacoes). Se os registros não atualizarem após o próximo ciclo de 15 minutos, confira [Diagnóstico](?topico=analytics-diagnostico).
+ARTICLE_ANALYTICS_EVENTOS_END,
+            'analytics-conversao' => <<<'ARTICLE_ANALYTICS_CONVERSAO_END'
+## Encontrar o trecho que mais perde sessões
+
+Abra **Analytics → Conversão** para investigar passos entre visita e compra. No funil, as barras mostram sessões que chegaram a cada etapa: visita, visualização de produto, adição, checkout, criação de pedido e compra. Uma etapa exige as anteriores na mesma sessão e em ordem. A compra deve corresponder ao pedido criado no percurso. Uma compra real atribuída em outra data pode não completar esse funil no recorte.
+
+## Taxas, valores e abandono
+
+Conversão por visitante ou sessão divide a população convertida pela população selecionada. Receita atribuída e pedidos usam aprovações elegíveis em produção; ticket médio divide receita pelos pedidos. O abandono estimado do carrinho ou do checkout compara sessões maduras sem criação posterior de pedido observada com a base madura (janela padrão de 24 h). Um pedido aguardando frete ou pagamento não é abandono automático. `—` indica falta de base madura ou informação insuficiente.
+
+Rankings por origem e dispositivo e a tabela de campanhas ajudam a localizar um segmento. Ocorrências de frete, pagamento e estorno são registros técnicos e podem incluir testes. Não os some como se representassem compras.
+
+## Exemplo de decisão
+
+Escolha **Últimos 15 dias**, deixe **Evento** em **Todos** e compare adição ao carrinho com início de checkout. Se a perda for maior em **Celular**, teste a navegação e o frete no aparelho. Combine com **Campanha** ou **Produto**, conforme [os filtros comuns](?topico=analytics#filtros-e-combinacoes). O funil não prova a causa da saída nem identifica cada carrinho. O Financeiro pode mostrar compras sem consentimento, atribuição ou etapa observada; não tente igualar os dois totais. A atualização usual é a cada 15 minutos.
+ARTICLE_ANALYTICS_CONVERSAO_END,
+            'analytics-retencao' => <<<'ARTICLE_ANALYTICS_RETENCAO_END'
+## Saber se as visitas voltam
+
+Abra **Analytics → Retenção** para avaliar se as primeiras visitas resultam em retornos. A coorte reúne visitantes pela semana da primeira visita observada. D1, D7, D14 e D30 medem retorno no dia exato depois da primeira visita, não a soma dos dias anteriores. Os cartões das taxas usam visitantes com uma janela completa. Na tabela semanal, `—` significa que nem toda a coorte completou o horizonte daquela célula; não significa zero retorno.
+
+## Distinguir retenção e recompra
+
+A proporção de recorrentes usa quem já visitava antes do recorte. Novos são as primeiras visitas observadas naquele intervalo. Recompra divide clientes cadastrados com dois ou mais pedidos aprovados atribuídos pelos cadastrados com algum pedido atribuído. Convidados não entram. Um cliente pode voltar para navegar sem recomprar, e navegador novo pode criar outra identidade. Não há gráfico nem lista individual de compradores nesta tela.
+
+## Exemplo de decisão
+
+Selecione **Últimos 90 dias** e compare D7 de duas semanas maduras. Se 10 de 100 visitantes voltaram exatamente no dia sete, D7 é 10%. Use **Campanha + Dispositivo** para escolher o segmento inicial, conforme [os filtros comuns](?topico=analytics#filtros-e-combinacoes). O retorno pode ocorrer em qualquer sessão posterior observada, não precisa repetir a campanha. Espere as coortes amadurecerem antes de revisar uma ação de conteúdo. O histórico disponível e o ciclo de consolidação de aproximadamente 15 minutos afetam a leitura.
+ARTICLE_ANALYTICS_RETENCAO_END,
+            'analytics-configuracoes' => <<<'ARTICLE_ANALYTICS_CONFIGURACOES_END'
+## Para o operador: começar ou pausar a coleta
+
+Abra **Analytics → Configurações** com permissão de gerenciamento. Confira **Coleta técnica** e **Coleta efetiva**. Ative a opção da loja e clique em **Salvar configurações** se o servidor estiver habilitado. A coleta ainda exige que cada visitante aceite **Análise** e tenha identidade válida. Recusar ou revogar não impede compras e interrompe novos registros autorizados; não apaga automaticamente dados anteriores. Se apenas a loja foi desativada, você pode religá-la no painel; se a chave técnica estiver desligada, acione o responsável pelo servidor.
+
+## Para o operador: entender cada opção
+
+| Opção | Efeito |
+|---|---|
+| Excluir administradores | Se ligada, não registra administradores logados na vitrine. Para testar, use outra janela ou perfil sem login administrativo. |
+| Ignorar robôs conhecidos | Descarta navegadores identificados como robôs, por exemplo pela identificação informada pelo navegador. Não identifica toda automação. |
+| Monitorar tempo ativo | Controla eventos de medição de tempo ativo. Páginas, buscas e outros eventos continuam habilitados independentemente dessa opção. |
+| Provedor de geolocalização | Desativado ou Cloudflare, quando autorizado no servidor. Sem origem confiável, o relatório fica sem localização, mesmo com o provedor selecionado. |
+| Inatividade da sessão | Minutos sem atividade para uma nova sessão (padrão 30, faixa 5 a 120). Alterar afeta o agrupamento futuro. |
+| Intervalo de envio / tamanho do lote | Segundos entre envios do coletor (15, faixa 5 a 60) e limite de eventos por envio (20, faixa 1 a 20). Não configuram a frequência do relatório. |
+| Amostragem do tempo ativo | Segundos entre medições do navegador (60, faixa 15 a 90), quando habilitado. Não é duração mínima de visita. |
+| Brutos / consolidados | Eventos de origem: 90 dias (30 a 365). Fatos usados em relatórios: 24 meses (6 a 36). Reduzir pode apagar dados no próximo expurgo; aumentar não recupera dados apagados. Não afeta pedidos e pagamentos. |
+| Janela de abandono | Horas de espera antes de estimar abandono (24, faixa 1 a 168). Não altera reserva de estoque nem prazo de pagamento. |
+
+Esta tela tem opções e estado técnico, não gráficos, tabela de vendas nem filtros de período. Configurações salvas valem para novas medições; consolidados continuam seguindo a rotina de cerca de 15 minutos. Para testar, salve, pesquise em navegador consentido separado e observe [Tempo real](?topico=analytics-tempo-real) e [Diagnóstico](?topico=analytics-diagnostico).
+
+## Para o administrador do servidor
+
+`ANALYTICS_ENABLED` é a chave técnica. Em emergência, desligue-a no ambiente do servidor e atualize o cache de configuração. Cloudflare exige configuração de origem confiável: a mera existência de `CF-Ray` não basta. Não exponha segredos nem copie credenciais para a Wiki ou para chamados. Valide o Scheduler e a configuração em `docs/analytics-maintenance.md`.
+ARTICLE_ANALYTICS_CONFIGURACOES_END,
+            'analytics-diagnostico' => <<<'ARTICLE_ANALYTICS_DIAGNOSTICO_END'
+## Separar coleta, processamento e relatório
+
+Abra **Analytics → Diagnóstico** quando os números não aparecem ou parecem desatualizados. A tela mostra coleta técnica e efetiva, provedor de localização, retenção, volumes brutos e consolidados, último evento recebido, primeira e última data dos fatos, tipos de evento mais comuns e atribuições pendentes. Pendências são vínculos ainda não registrados como compra, não uma lista de pagamentos aprovados. Não há filtros por período, gráfico de jornada ou atualização automática; reabra ou atualize a página para conferir novos valores.
+
+## Para o operador: verificar em ordem
+
+1. Se a coleta efetiva está desligada, abra [Configurações](?topico=analytics-configuracoes) e confira também a chave técnica. Use um navegador sem login administrativo, aceite **Análise** e abra um produto ou envie uma busca.
+2. Se o último evento recebido não mudou, verifique consentimento, exclusão de equipe, bloqueios de robôs ou do navegador. [Tempo real](?topico=analytics-tempo-real) ajuda a observar a janela de cinco minutos.
+3. Se há novos brutos, mas não há fatos, confira a última consolidação. Aguarde cerca de um ciclo de 15 minutos; use o histórico disponível e limpe os filtros do relatório. Se só a tabela de termos estiver vazia, veja **Buscas sem termo exibido** em [Pesquisas](?topico=analytics-pesquisas).
+4. Compare último sucesso e última falha em consolidação, reconciliação e expurgo. Registre horários e avisos para o suporte. Nenhuma dessas etapas exige ver IP, e-mail, chave ou dados do cliente.
+
+## Para o administrador do servidor
+
+Um comando listado no Scheduler indica que está cadastrado, não que o cron está rodando. Confirme a execução recorrente e os carimbos de sucesso. Consulte `analytics:diagnose` para inspeção e, em homologação, `analytics:consolidate` para conferir a atualização. Para ausência de cobertura geográfica, valide configuração e origem confiável, e não apenas presença de cabeçalhos Cloudflare. Veja `docs/analytics-maintenance.md` para procedimentos e retenção.
+ARTICLE_ANALYTICS_DIAGNOSTICO_END,
         ];
     }
 

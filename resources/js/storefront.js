@@ -87,6 +87,18 @@ export function registerStorefront(Alpine) {
     }));
     Alpine.data('storeSearch', () => ({
         open: false, active: -1,
+        markSearch(params, source) {
+            params.delete('busca_id');
+            params.delete('busca_origem');
+            if (!params.get('busca')?.trim() || !window.SabaConsent?.has('analytics') || !window.crypto?.randomUUID) return;
+            params.set('busca_id', window.crypto.randomUUID());
+            params.set('busca_origem', source);
+        },
+        markAllResults(link) {
+            const url = new URL(link.href);
+            this.markSearch(url.searchParams, 'autocomplete_results');
+            link.href = url.href;
+        },
         move(delta) {
             this.open = true;
             const count = this.$root.querySelectorAll('[data-suggestion]').length;

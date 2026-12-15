@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Livewire\Store;
 
+use App\Support\Analytics\AnalyticsSettings;
 use App\Actions\Address\LookupPostalCodeAction;
+use App\Actions\Analytics\RecordCommercialEvent;
 use App\Actions\Cart\GetCartAction;
 use App\Actions\Coupon\QuoteCouponAction;
 use App\Actions\Customer\CreateCustomerAddressAction;
@@ -15,6 +17,7 @@ use App\Actions\Order\GetCheckoutTokenAction;
 use App\Actions\Order\ValidateCheckoutData;
 use App\Domain\Address\Exceptions\PostalCodeLookupFailed;
 use App\Domain\Customer\Models\CustomerAddress;
+use App\Domain\Shipping\Enums\ShippingPricingStatus;
 use App\Support\CheckoutCoupon;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\View\View;
@@ -24,11 +27,20 @@ use Livewire\Component;
 
 final class CheckoutPage extends Component
 {
+    private const STARTED_CHECKOUT_KEY = 'store.checkout.analytics_started';
+
     #[Locked]
     public string $checkoutToken;
 
     #[Locked]
     public string $reviewedPreparation = '';
+
+    #[Locked]
+    public bool $onStorefront = false;
+
+    private ?string $previousPostalCode = null;
+
+    private ?string $previousShippingOption = null;
 
     public ?string $postalCodeMessage = null;
 
@@ -52,6 +64,7 @@ final class CheckoutPage extends Component
 
     public function mount(GetCheckoutTokenAction $token, AuthFactory $auth): void
     {
+        $this->onStorefront = request()->routeIs('store.checkout');
         $this->checkoutToken = $token->execute();
         $this->couponCode = app(CheckoutCoupon::class)->get($this->checkoutToken) ?? '';
         $customer = $auth->guard('customer')->user();
@@ -110,6 +123,19 @@ final class CheckoutPage extends Component
         }
     }
 
+    public function updating(string $property): void
+    {
+        if (! $this->tracksCheckoutUpdate()) {
+            return;
+        }
+        if (in_array($property, ['form.postal_code', 'form', 'addressChoice'], true)) {
+            $this->previousPostalCode ??= $this->analyticsPostalCode();
+        }
+        if ($property === 'form.shipping_option') {
+            $this->previousShippingOption ??= is_string($this->form['shipping_option'] ?? null) ? $this->form['shipping_option'] : '';
+        }
+    }
+
     public function updated(string $property): void
     {
         if ($property !== 'form.postal_code') {
@@ -143,18 +169,38 @@ final class CheckoutPage extends Component
     {
         $this->resetValidation('coupon');
         $summary = $cart->execute();
-        $offer = $validate->execute($this->couponCode, array_values($summary['items']), $summary['subtotal']);
-        app(CheckoutCoupon::class)->set($this->checkoutToken, $offer['coupon']->code);
+        try {
+            $offer = $validate->execute($this->couponCode, array_values($summary['items']), $summary['subtotal']);
+        } catch (ValidationException $exception) {
+            if ($this->tracksCheckoutUpdate()) {
+                RecordCommercialEvent::record('coupon_rejected', '/checkout');
+            }
+
+            throw $exception;
+        }
+        $coupon = app(CheckoutCoupon::class);
+        $changed = $this->tracksCheckoutUpdate() && $coupon->get($this->checkoutToken) !== $offer['coupon']->code;
+        $coupon->set($this->checkoutToken, $offer['coupon']->code);
         $this->couponCode = $offer['coupon']->code;
         $this->couponMessage = 'Cupom aplicado com sucesso.';
+        if ($changed) {
+            RecordCommercialEvent::record('coupon_applied', '/checkout', ['value_cents' => $offer['discount']], [
+                'coupon_id' => $offer['coupon']->id,
+            ]);
+        }
     }
 
     public function removeCoupon(): void
     {
-        app(CheckoutCoupon::class)->forget($this->checkoutToken);
+        $coupon = app(CheckoutCoupon::class);
+        $hadCoupon = $this->tracksCheckoutUpdate() && $coupon->get($this->checkoutToken) !== null;
+        $coupon->forget($this->checkoutToken);
         $this->couponCode = '';
         $this->couponMessage = 'Cupom removido.';
         $this->resetValidation('coupon');
+        if ($hadCoupon) {
+            RecordCommercialEvent::record('coupon_removed', '/checkout');
+        }
     }
 
     public function submit(CreateInitialOrderAction $action, CreateCustomerAddressAction $createAddress): void
@@ -191,6 +237,12 @@ final class CheckoutPage extends Component
             ? $action->requestShippingQuote($this->form, $this->checkoutToken, $this->reviewedPreparation)
             : $action->execute($this->form, $this->checkoutToken, $this->reviewedPreparation);
 
+        // Replays return an existing model. Only the first accepted request counts.
+        if ($requestFreight && $this->tracksCheckoutUpdate() && $order->wasRecentlyCreated
+            && $order->shipping_pricing_status === ShippingPricingStatus::AWAITING_QUOTE) {
+            RecordCommercialEvent::record('shipping_quote_requested', '/checkout');
+        }
+
         if ($customer && $this->addressChoice === 'new' && $this->saveNewAddress) {
             $createAddress->execute($customer, array_merge($this->form, [
                 'label' => 'Endereço',
@@ -211,10 +263,55 @@ final class CheckoutPage extends Component
         );
         $this->reviewedPreparation = CheckoutPreparationReview::fingerprint($summary['cart']);
 
+        $this->recordCheckoutSummary($summary);
+
         return view('livewire.store.checkout-page', [
             'summary' => $summary,
             'states' => ValidateCheckoutData::STATES,
         ]);
+    }
+
+    private function recordCheckoutSummary(array $summary): void
+    {
+        if (AnalyticsSettings::enabled() && request()->routeIs('store.checkout') && request()->isMethod('GET')
+            && $summary['cart']['items'] !== [] && session(self::STARTED_CHECKOUT_KEY) !== $this->checkoutToken) {
+            session()->put(self::STARTED_CHECKOUT_KEY, $this->checkoutToken);
+            RecordCommercialEvent::record('checkout_started', '/checkout', [
+                'quantity' => $summary['cart']['count'],
+                'value_cents' => $summary['cart']['subtotal'],
+            ]);
+        }
+
+        $destination = $this->analyticsPostalCode();
+        if ($this->previousPostalCode !== null && $destination !== '' && $destination !== $this->previousPostalCode) {
+            $count = count(array_filter($summary['shippingOptions'], fn ($option): bool => $option->fulfillmentMode !== 'pickup'));
+            if ($count > 0 || $summary['canRequestShippingQuote'] || $summary['shippingError'] !== null) {
+                RecordCommercialEvent::record($count > 0 ? 'shipping_quote' : 'shipping_unavailable', '/checkout', [], [
+                    'options_count' => min(2_147_483_647, $count),
+                ]);
+            }
+        }
+        $this->previousPostalCode = null;
+
+        if ($this->previousShippingOption !== null && ($option = $summary['selectedShipping']) && $option->id !== $this->previousShippingOption) {
+            RecordCommercialEvent::record('add_shipping_info', '/checkout', ['value_cents' => $option->price], [
+                'fulfillment_mode' => $option->fulfillmentMode === 'pickup' ? 'pickup' : 'delivery',
+            ]);
+        }
+        $this->previousShippingOption = null;
+    }
+
+    private function analyticsPostalCode(): string
+    {
+        // Used only to detect a changed destination within this request, never in an event.
+        $input = $this->form['postal_code'] ?? '';
+
+        return is_string($input) && preg_match('/\A[0-9]{5}-?[0-9]{3}\z/', trim($input)) ? str_replace('-', '', trim($input)) : '';
+    }
+
+    private function tracksCheckoutUpdate(): bool
+    {
+        return AnalyticsSettings::enabled() && $this->onStorefront && request()->routeIs('*livewire.update');
     }
 
     private function fillAddress(CustomerAddress $address): void

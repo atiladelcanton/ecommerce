@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Order;
 
+use App\Actions\Analytics\RecordOrderAnalytics;
 use App\Actions\Cart\ClearCartAction;
 use App\Actions\Cart\GetCartAction;
 use App\Actions\Catalog\ManageOrderInventoryAction;
@@ -170,6 +171,8 @@ final class CreateInitialOrderAction
                         // order transaction, including assisted-shipping requests.
                         app(ManageCouponUsageAction::class)->reserve($order, $coupon['coupon'], $discount);
                     }
+
+                    RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->orderCreated($order));
 
                     return $order;
                 }, 3);

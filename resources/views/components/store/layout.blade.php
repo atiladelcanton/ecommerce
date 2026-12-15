@@ -35,6 +35,19 @@
     <link rel="stylesheet" href="{{ asset('css/storefront/appearance.css') }}">
     @livewireStyles
     @stack('head')
+    @if(\App\Support\Analytics\AnalyticsSettings::enabled() && \Illuminate\Support\Facades\Route::has('store.analytics.collect') && request()->routeIs(
+        'home', 'store.products', 'store.product', 'store.cart', 'store.checkout', 'store.contact',
+        'store.about', 'store.exchanges', 'store.privacy', 'store.blog.index', 'store.blog.show',
+        'customer.login', 'customer.register'
+    ))
+        @php($analyticsOptions = \App\Support\Analytics\AnalyticsSettings::options())
+        <meta name="store-analytics" content="{{ route('store.analytics.collect', [], false) }}"
+            data-csrf="{{ csrf_token() }}"
+            data-flush-seconds="{{ $analyticsOptions['flush_seconds'] }}"
+            data-batch-size="{{ $analyticsOptions['batch_size'] }}"
+            data-heartbeat-seconds="{{ $analyticsOptions['heartbeat_seconds'] }}"
+            data-monitor-engagement="{{ $analyticsOptions['monitor_engagement'] ? '1' : '0' }}">
+    @endif
 </head>
 <body {{ $attributes->class(['store-body', 'store-template-2' => $storefrontTemplate === 2, 'store-template-3' => $storefrontTemplate === 3, 'store-template-4' => $storefrontTemplate === 4, 'store-template-5' => $storefrontTemplate === 5]) }} style="{{ $appearance['css'] }}">
     <a href="#conteudo" class="store-skip">Pular para o conteúdo</a>

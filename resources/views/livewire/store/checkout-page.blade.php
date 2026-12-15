@@ -6,7 +6,7 @@
             <a href="{{ route('store.products') }}" class="store-button">Ver produtos</a>
         </div>
     @else
-        <form wire:submit="submit" class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <form wire:submit="submit" data-analytics-checkout class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div class="grid min-w-0 gap-6">
                 @if($errors->any())
                     <div class="rounded-lg border border-red-100 bg-red-50 p-4 text-sm text-store-red-dark" role="alert">{{ $errors->first() }}</div>

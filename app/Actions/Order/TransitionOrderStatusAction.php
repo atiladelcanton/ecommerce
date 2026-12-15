@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Order;
 
+use App\Actions\Analytics\RecordOrderAnalytics;
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Coupon\ManageCouponUsageAction;
 use App\Domain\Influencer\Services\SyncInfluencerCommission;
@@ -164,6 +165,10 @@ final class TransitionOrderStatusAction
                 'to_status' => $to,
                 'description' => ($contingency ? 'Contingência administrativa: ' : '').($description ?: $this->defaultDescription($to)),
             ]);
+
+            if ($to === OrderStatus::CANCELLED) {
+                RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->orderCancelled($locked));
+            }
 
             return $locked->refresh();
         }, 3);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Order;
 
+use App\Actions\Analytics\RecordOrderAnalytics;
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\Product;
@@ -55,9 +56,11 @@ final class ConfirmQuotedOrderAction
             }
             app(ManageOrderInventoryAction::class)->reserve($order);
             $order->update(['shipping_pricing_status' => ShippingPricingStatus::CONFIRMED]);
-            $order->latestShippingQuote()->firstOrFail()->update(['accepted_at' => now()]);
+            $quote = $order->latestShippingQuote()->firstOrFail();
+            $quote->update(['accepted_at' => now()]);
 
             $order->statusHistories()->create(['from_status' => $order->status, 'to_status' => $order->status, 'description' => 'Cliente aceitou a cotação de frete (revisão '.$revision.').']);
+            RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->shippingQuoteAccepted($order, $quote->id, $quote->accepted_at));
 
             return $order;
         }, 3);

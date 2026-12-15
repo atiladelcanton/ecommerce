@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Consent;
 
+use App\Support\Analytics\AnalyticsSettings;
 use App\Domain\Settings\Models\StoreSetting;
 use App\Support\Storefront\StoreBrand;
 use Carbon\CarbonImmutable;
 use Throwable;
 
-/**
- * Minimal cookie-consent state.
- *
- * No optional tracking integration exists in the starter. Preferences are kept
- * only in an encrypted, HttpOnly cookie: no visitor table, IP address, user agent
- * or other unnecessary personal data is stored.
- */
 final class CookieConsent
 {
     public const SCHEMA = 1;
@@ -56,7 +50,7 @@ final class CookieConsent
                 'label' => (string) ($category['label'] ?? ucfirst($key)),
                 'description' => (string) ($category['description'] ?? ''),
                 'required' => $required,
-                'enabled' => $required || (bool) ($category['enabled'] ?? false),
+                'enabled' => $key === 'analytics' ? (bool) AnalyticsSettings::enabled() : ($required || (bool) ($category['enabled'] ?? false)),
             ];
         }
 
@@ -83,7 +77,7 @@ final class CookieConsent
         $now = CarbonImmutable::now();
 
         return [
-            'schema' => self::SCHEMA,
+            'schema' => self::schema(),
             'version' => self::version(),
             'decided_at' => $now->toIso8601String(),
             'expires_at' => $now->addDays(self::lifetimeDays())->toIso8601String(),
@@ -112,7 +106,7 @@ final class CookieConsent
             return null;
         }
 
-        if (($data['schema'] ?? null) !== self::SCHEMA || ($data['necessary'] ?? null) !== true) {
+        if (($data['schema'] ?? null) !== self::schema() || ($data['necessary'] ?? null) !== true) {
             return null;
         }
 
@@ -144,7 +138,7 @@ final class CookieConsent
         }
 
         return [
-            'schema' => self::SCHEMA,
+            'schema' => self::schema(),
             'version' => self::version(),
             'decided_at' => $decidedAt->toIso8601String(),
             'expires_at' => $expiresAt->toIso8601String(),
@@ -165,11 +159,24 @@ final class CookieConsent
 
     public static function defaultMessage(): string
     {
+        if (AnalyticsSettings::enabled()) {
+            return 'Cookies essenciais mantêm a sessão, o carrinho e a segurança. Com sua autorização, cookies analíticos ajudam a entender o uso da loja. Você pode recusar ou alterar sua escolha a qualquer momento.';
+        }
+
         return 'Usamos cookies estritamente necessários para manter sua sessão, o carrinho, o checkout e a segurança da loja. Nenhum cookie opcional de análise ou marketing está ativo.';
     }
 
     public static function defaultCategoriesInfo(): string
     {
+        if (AnalyticsSettings::enabled()) {
+            return 'Os cookies essenciais são obrigatórios para o funcionamento da loja. Cookies analíticos são opcionais.';
+        }
+
         return 'São utilizados apenas cookies estritamente necessários ao funcionamento da loja. Nenhuma categoria opcional está ativa nesta instalação.';
+    }
+
+    private static function schema(): int
+    {
+        return AnalyticsSettings::enabled() ? 2 : self::SCHEMA;
     }
 }

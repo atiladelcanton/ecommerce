@@ -8,7 +8,7 @@
         @click.capture="if (Date.now() < suppressClickUntil) { $event.preventDefault(); $event.stopPropagation(); }"
         aria-roledescription="carousel" aria-label="Destaques da loja">
         @foreach($banners as $banner)
-            <div class="store-hero-slide"
+            <div class="store-hero-slide" data-analytics-banner="{{ $banner->id }}"
                 @if($loop->first) data-initial-active @else inert @endif
                 :data-initial-active="null"
                 :class="{ 'is-active': index === {{ $loop->index }}, 'is-leaving': previousIndex === {{ $loop->index }} }"

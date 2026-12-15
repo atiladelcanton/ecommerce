@@ -130,3 +130,7 @@ A etapa de Shipping inclui normalização da resposta única do Melhor Envio e n
 ## Incremento autorizado — Cupons (27/10/2026)
 
 Adição explicitamente solicitada: cadastro administrativo de cupons e campo de aplicação no checkout. Implementação em `docs/coupons.md`. Não ampliar para campanhas, afiliados ou programa de fidelidade.
+
+## Analytics próprio
+
+Coleta consentida e painel administrativo implementados; homologação em cPanel e com pagamentos reais ainda pendente. Ver [implementação, resultados e pendências](analytics.md#checkpoint-de-homologação).

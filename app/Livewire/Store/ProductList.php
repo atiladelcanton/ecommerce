@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Store;
 
+use App\Actions\Analytics\RecordStoreSearch;
 use App\Actions\Catalog\Storefront\GetStoreContextAction;
 use App\Actions\Catalog\Storefront\ListProductsAction;
 use App\Domain\Catalog\Enums\ProductAvailability;
@@ -64,6 +65,10 @@ final class ProductList extends Component
                 $this->addError($field, $messages[0]);
             }
             $products = $action->execute(array_replace($filters, ['minimum' => '', 'maximum' => '']));
+        }
+
+        if (request()->routeIs('store.products') && request()->isMethod('GET') && $products->currentPage() === 1) {
+            app(RecordStoreSearch::class)->execute(request(), $this->search, $products->total());
         }
 
         return view('livewire.store.product-list', [

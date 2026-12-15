@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace App\Livewire\Store;
 
+use App\Actions\Analytics\AnalyticsGuard;
+use App\Actions\Analytics\RecordCommercialEvent;
 use App\Actions\Cart\AddCartItemAction;
 use App\Actions\Cart\GetCartProductAction;
+use App\Actions\Catalog\ResolveProductOfferAction;
 use App\Actions\Catalog\Storefront\GetProductPurchaseDataAction;
+use App\Domain\Cart\CartItem;
+use App\Infrastructure\Cart\SessionCart;
+use App\Support\Analytics\AnalyticsSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -35,6 +41,14 @@ final class ProductPurchase extends Component
 
     public bool $added = false;
 
+    #[Locked]
+    public bool $onStorefront = false;
+
+    public function mount(): void
+    {
+        $this->onStorefront = request()->routeIs('store.product');
+    }
+
     public function add(AddCartItemAction $action): void
     {
         if ($this->selectedAttributes !== []) {
@@ -43,6 +57,10 @@ final class ProductPurchase extends Component
         }
         $this->added = false;
         $this->resetValidation();
+        $cart = AnalyticsSettings::enabled() && $this->onStorefront && request()->routeIs('*livewire.update')
+            ? app(SessionCart::class) : null;
+        $key = $cart ? (new CartItem($this->productId, $this->productVariantId, 1))->key() : '';
+        $before = $cart?->items()[$key]->quantity ?? 0;
         try {
             $action->execute($this->productId, $this->productVariantId);
         } catch (ValidationException $exception) {
@@ -62,6 +80,23 @@ final class ProductPurchase extends Component
 
         $product = app(GetCartProductAction::class)->execute($this->productId);
         $variant = $product->variants->firstWhere('id', $this->productVariantId);
+        $after = $cart?->items()[$key]->quantity ?? 0;
+        if ($after > $before) {
+            AnalyticsGuard::attempt(function () use ($product, $variant, $before, $after): void {
+                $price = app(ResolveProductOfferAction::class)->execute($product, $variant)->pricing->finalPrice();
+                RecordCommercialEvent::record('add_to_cart', route('store.product', $product->slug, absolute: false), [
+                    'product_id' => $product->id,
+                    'variant_id' => $variant?->id,
+                    'category_id' => $product->category_id,
+                    'quantity' => $after - $before,
+                    'value_cents' => $price * ($after - $before),
+                ], [
+                    'unit_price_cents' => $price,
+                    'quantity_before' => $before,
+                    'quantity_after' => $after,
+                ]);
+            });
+        }
         $description = $product->name.($variant ? ' — '.$variant->name.': '.$variant->value : '');
         $this->dispatch('toast',
             type: 'success',

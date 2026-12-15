@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Analytics\CollectAnalyticsController;
 use App\Http\Controllers\Influencer\InfluencerPortalController;
 use App\Http\Controllers\Payment\AsaasWebhookController;
 use App\Http\Controllers\Payment\PaymentRetryController;
@@ -35,6 +36,7 @@ Route::get('/quem-somos', [InstitutionalController::class, 'about'])->name('stor
 Route::get('/politica-de-trocas-e-devolucoes', [InstitutionalController::class, 'exchanges'])->name('store.exchanges');
 Route::get('/politica-de-privacidade', [InstitutionalController::class, 'privacy'])->name('store.privacy');
 Route::post('/cookies/consentimento', CookieConsentController::class)->middleware('throttle:30,1')->name('store.cookie-consent');
+Route::post('/analytics/eventos', CollectAnalyticsController::class)->name('store.analytics.collect');
 Route::get('/contato', [InstitutionalController::class, 'contact'])->name('store.contact');
 Route::get('/blog', [BlogController::class, 'index'])->name('store.blog.index');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('store.blog.show');

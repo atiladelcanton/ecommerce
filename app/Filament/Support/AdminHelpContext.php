@@ -11,6 +11,13 @@ final class AdminHelpContext
     {
         $routeName ??= '';
 
+        if (str_starts_with($routeName, 'filament.admin.pages.analytics')) {
+            $page = substr($routeName, strlen('filament.admin.pages.'));
+            $topic = $page === 'analytics' ? 'analytics-visao-geral' : $page;
+
+            return array_key_exists($topic, (array) config('admin_help.topics')) ? $topic : 'analytics';
+        }
+
         if (str_contains($routeName, '.resources.products.')) {
             return 'produtos';
         }

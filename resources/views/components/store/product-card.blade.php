@@ -5,7 +5,7 @@
     @include('components.store.templates.creative.product-card', ['product' => $product, 'theme' => \App\Support\Storefront\Template::active()])
 @else
 <article class="store-product-card group" data-product-id="{{ $product->id }}">
-    <a href="{{ route('store.product', $product->slug) }}" class="store-product-card-link">
+    <a href="{{ route('store.product', $product->slug) }}" class="store-product-card-link" data-analytics-item="{{ $product->id }}" data-category-id="{{ $product->category_id }}">
         <div class="store-product-card-image relative aspect-square bg-store-soft overflow-hidden">
             @if($product->images->first())
                 <img src="{{ Storage::disk('public')->url($product->images->first()->path) }}" alt="{{ $product->images->first()->alt_text ?: $product->name }}" loading="lazy" width="500" height="500" class="size-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105">

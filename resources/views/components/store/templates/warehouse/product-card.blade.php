@@ -1,5 +1,5 @@
 <article class="store-product-card wh-product-card" data-product-id="{{ $product->id }}">
-    <a href="{{ route('store.product', $product->slug) }}" class="store-product-card-link">
+    <a href="{{ route('store.product', $product->slug) }}" class="store-product-card-link" data-analytics-item="{{ $product->id }}" data-category-id="{{ $product->category_id }}">
         <div class="wh-product-picture">
             @if($product->images->first())
                 <img src="{{ Storage::disk('public')->url($product->images->first()->path) }}" alt="{{ $product->images->first()->alt_text ?: $product->name }}" loading="lazy" width="500" height="500">

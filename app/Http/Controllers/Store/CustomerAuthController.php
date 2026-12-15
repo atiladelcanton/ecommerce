@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Store;
 
+use App\Support\Analytics\AnalyticsSettings;
+use App\Actions\Analytics\RecordCommercialEvent;
 use App\Actions\Customer\LinkGuestOrdersToCustomerAction;
 use App\Actions\Customer\RegisterCustomerAction;
 use Illuminate\Http\RedirectResponse;
@@ -31,6 +33,7 @@ final class CustomerAuthController
         }
 
         $request->session()->regenerate();
+        $this->recordAuth($request, 'customer.login.store', 'customer_logged_in', '/entrar');
 
         return redirect()->intended(route('customer.dashboard'));
     }
@@ -48,6 +51,7 @@ final class CustomerAuthController
         $linked = $linkOrders->execute($customer);
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
+        $this->recordAuth($request, 'customer.register.store', 'customer_registered', '/criar-conta');
 
         $message = $linked > 0
             ? ($linked === 1 ? 'Sua conta foi criada e 1 pedido anterior foi vinculado.' : "Sua conta foi criada e {$linked} pedidos anteriores foram vinculados.")
@@ -63,7 +67,15 @@ final class CustomerAuthController
         Auth::guard('customer')->logout();
         // Keep the administrative web guard/session intact when both areas are open in the same browser.
         $request->session()->regenerateToken();
+        $this->recordAuth($request, 'customer.logout', 'customer_logged_out', '/minha-conta/sair');
 
         return redirect()->route('home');
+    }
+
+    private function recordAuth(Request $request, string $route, string $event, string $path): void
+    {
+        if (AnalyticsSettings::enabled() && $request->routeIs($route)) {
+            RecordCommercialEvent::record($event, $path);
+        }
     }
 }

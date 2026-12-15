@@ -39,6 +39,10 @@ final class AdminPermissions
 
     public const SETTINGS_AI = 'settings_ai';
 
+    public const ANALYTICS_VIEW = 'analytics_view';
+
+    public const ANALYTICS_SETTINGS = 'analytics_settings';
+
     public const ACCESS = 'access_management';
 
     public static function labels(): array
@@ -59,6 +63,8 @@ final class AdminPermissions
             self::SETTINGS_PAYMENTS => 'Configurações — Meios de pagamento (Asaas)',
             self::SETTINGS_SHIPPING => 'Configurações — Meios de entrega (Melhor Envio)',
             self::SETTINGS_AI => 'Configurações — IA (Groq)',
+            self::ANALYTICS_VIEW => 'Analytics — Relatórios e diagnóstico',
+            self::ANALYTICS_SETTINGS => 'Analytics — Configurações de coleta e retenção',
             self::ACCESS => 'Administração — Usuários e grupos',
         ];
     }
@@ -70,6 +76,7 @@ final class AdminPermissions
             self::CONTENT_BANNERS, self::CONTENT_BLOG, self::CONTENT_INSTITUTIONAL,
             self::SALES_COUPONS, self::SALES_CUSTOMERS,
             self::SALES_ORDERS, self::SALES_FINANCE, self::SALES_INFLUENCERS,
+            self::ANALYTICS_VIEW,
         ];
     }
 

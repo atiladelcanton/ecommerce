@@ -7,7 +7,6 @@ declare(strict_types=1);
  * Usage: php scripts/sync-help-articles.php [--check]
  * Keep this in the same change whenever updating an operator-facing feature.
  */
-
 $root = dirname(__DIR__);
 $source = $root.'/app/Filament/Support/BundledHelpArticles.php';
 $topics = array_keys((require $root.'/config/admin_help.php')['topics']);
@@ -18,6 +17,7 @@ if (! is_string($current)) {
 }
 
 $updated = $current;
+$new = [];
 foreach ($topics as $slug) {
     $articlePath = $root.'/resources/help/'.$slug.'.md';
     $article = is_file($articlePath) ? file_get_contents($articlePath) : false;
@@ -33,14 +33,30 @@ foreach ($topics as $slug) {
     }
     // Keep the content exactly equal to the Markdown file (minus trailing newlines).
     $replacement = "'{$slug}' => <<<'{$delimiter}'\n".rtrim($article, "\r\n")."\n{$delimiter},";
-    $pattern = "/'".preg_quote($slug, '/')."'\\s*=>\\s*<<<'".preg_quote($delimiter, '/')."'\\R.*?\\R".preg_quote($delimiter, '/').",/s";
+    $pattern = "/'".preg_quote($slug, '/')."'\\s*=>\\s*<<<'".preg_quote($delimiter, '/')."'\\R.*?\\R".preg_quote($delimiter, '/').',/s';
     $count = 0;
     $next = preg_replace_callback($pattern, static fn (): string => $replacement, $updated, 1, $count);
-    if (! is_string($next) || $count !== 1) {
-        fwrite(STDERR, "Could not find article in bundle: $slug\n");
+    if (! is_string($next)) {
+        fwrite(STDERR, "Could not update article in bundle: $slug\n");
         exit(1);
     }
+    if ($count === 0) {
+        if (str_contains($updated, "'{$slug}' =>")) {
+            fwrite(STDERR, "Unexpected article format in bundle: $slug\n");
+            exit(1);
+        }
+        $new[] = '            '.$replacement;
+    }
     $updated = $next;
+}
+
+if ($new !== []) {
+    $end = "\n        ];\n    }\n\n    public static function get(";
+    if (substr_count($updated, $end) !== 1) {
+        fwrite(STDERR, "Could not find the end of the bundled article array.\n");
+        exit(1);
+    }
+    $updated = str_replace($end, "\n".implode("\n", $new).$end, $updated);
 }
 
 if (in_array('--check', $argv, true)) {
@@ -48,7 +64,7 @@ if (in_array('--check', $argv, true)) {
         fwrite(STDERR, "Bundled help articles are out of date. Run: php scripts/sync-help-articles.php\n");
         exit(1);
     }
-    echo "All ".count($topics)." help articles are synchronized.\n";
+    echo 'All '.count($topics)." help articles are synchronized.\n";
     exit(0);
 }
 
@@ -57,4 +73,4 @@ if ($updated !== $current && file_put_contents($source, $updated) === false) {
     exit(1);
 }
 
-echo "Synchronized ".count($topics)." help articles.\n";
+echo 'Synchronized '.count($topics)." help articles.\n";

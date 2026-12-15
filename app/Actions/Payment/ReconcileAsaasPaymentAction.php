@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Payment;
 
+use App\Actions\Analytics\RecordOrderAnalytics;
 use App\Actions\Coupon\ManageCouponUsageAction;
 use App\Domain\Order\Models\Order;
 use App\Domain\Payment\Enums\PaymentStatus;
@@ -141,6 +142,7 @@ final class ReconcileAsaasPaymentAction
                     $approval->recordPreorderReview($lockedOrder, $lockedPayment, $reason);
                 } else {
                     $this->flag($lockedPayment, $reason);
+                    RecordOrderAnalytics::purchaseAfterCommit($lockedOrder->id);
                 }
 
                 return;
@@ -160,6 +162,7 @@ final class ReconcileAsaasPaymentAction
                 $lockedOrder->update(['payment_status' => PaymentStatus::APPROVED]);
                 app(ManageCouponUsageAction::class)->consume($lockedOrder);
                 $this->flag($lockedPayment, 'Cobrança confirmada, mas pedido/estoque exige intervenção manual.');
+                RecordOrderAnalytics::purchaseAfterCommit($lockedOrder->id);
             }
         }, 3);
     }

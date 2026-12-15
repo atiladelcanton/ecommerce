@@ -25,6 +25,8 @@ Adapters for external systems such as Mercado Pago, Efí and Melhor Envio.
 
 UI layers orchestrate and validate input, then delegate to Actions.
 
+Analytics segue essa separação: coleta consentida e processamento em `Actions/Analytics`, fatos em MySQL, administração Filament e manutenção pelo Scheduler. Não acopla transações comerciais ao armazenamento analítico. Ver [Analytics](analytics.md).
+
 ## Contexts
 
 ### Catalog

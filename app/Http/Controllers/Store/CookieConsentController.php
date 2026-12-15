@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Store;
 
+use App\Actions\Analytics\AnalyticsIdentity;
 use App\Support\Consent\CookieConsent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -54,6 +55,9 @@ final class CookieConsentController
             ? response()->json(['ok' => true, 'preferences' => $state])
             : redirect()->back(302, [], route('home'));
 
-        return $response->withCookie($cookie);
+        $identity = app(AnalyticsIdentity::class)->preferenceCookie($request, $state);
+        $response->withCookie($cookie);
+
+        return $identity === null ? $response : $response->withCookie($identity);
     }
 }

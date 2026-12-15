@@ -44,6 +44,12 @@ final class StoreSetting extends Model
         'cookie_notice_message',
         'cookie_notice_categories',
         'cookie_consent_version',
+        'analytics_enabled',
+        'analytics_exclude_admins',
+        'analytics_exclude_bots',
+        'analytics_retention_days',
+        'analytics_consolidated_retention_months',
+        'analytics_options',
     ];
 
     protected function casts(): array
@@ -54,6 +60,12 @@ final class StoreSetting extends Model
             'blog_enabled' => 'boolean',
             'blog_show_on_home' => 'boolean',
             'cookie_consent_version' => 'integer',
+            'analytics_enabled' => 'boolean',
+            'analytics_exclude_admins' => 'boolean',
+            'analytics_exclude_bots' => 'boolean',
+            'analytics_retention_days' => 'integer',
+            'analytics_consolidated_retention_months' => 'integer',
+            'analytics_options' => 'array',
         ];
     }
 

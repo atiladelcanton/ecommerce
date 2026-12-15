@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Payment;
 
+use App\Actions\Analytics\RecordOrderAnalytics;
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Coupon\ManageCouponUsageAction;
 use App\Domain\Order\Models\Order;
@@ -109,6 +110,7 @@ final class ProcessAsaasCheckoutEventAction
                         } else {
                             $locked->update(['status' => PaymentStatus::APPROVED]);
                             $this->flag($locked, $reason);
+                            RecordOrderAnalytics::purchaseAfterCommit($order->id);
                         }
                     } else {
                         try {
@@ -122,13 +124,19 @@ final class ProcessAsaasCheckoutEventAction
                                 $order->update(['payment_status' => PaymentStatus::APPROVED]);
                                 app(ManageCouponUsageAction::class)->consume($order);
                                 $this->flag($locked, 'Pagamento recebido, mas pedido/estoque exige atendimento manual.');
+                                RecordOrderAnalytics::purchaseAfterCommit($order->id);
                             }
                         }
                     }
+                } elseif ($locked->status === PaymentStatus::APPROVED) {
+                    RecordOrderAnalytics::purchaseAfterCommit($order->id);
                 }
             } elseif (in_array($expectedStatus, ['CANCELED', 'EXPIRED'], true)) {
                 if (! in_array($locked->status, [PaymentStatus::APPROVED, PaymentStatus::REFUNDED], true)) {
                     $locked->update(['status' => PaymentStatus::CANCELLED, 'checkout_url' => null]);
+                    if ($expectedStatus === 'CANCELED') {
+                        RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->paymentFailed($locked));
+                    }
                     if ($order->hasPreorder() && in_array($locked->review_reason, [
                         'Cancelamento solicitado ao Asaas; aguarde o webhook de confirmação. Reserva mantida.',
                         'Checkout passou do prazo esperado sem webhook: verificar no Asaas. Reserva mantida.',

@@ -20,6 +20,7 @@
     data-cookie-consent
     data-cookie-version="{{ CookieConsent::version() }}"
     data-cookie-accepted="{{ json_encode($accepted) }}"
+    @if(array_key_exists('analytics', $optionalCategories)) data-cookie-analytics-option @endif
     aria-labelledby="cookie-consent-title"
     @if($preferences) hidden @endif
 >

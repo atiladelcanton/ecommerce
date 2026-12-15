@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Filament;
 
 use App\Filament\Pages\Help;
+use App\Filament\Support\AdminHelpContext;
 use App\Filament\Support\BundledHelpArticles;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -92,7 +93,7 @@ final class AdminHelpTest extends TestCase
     public function test_all_configured_articles_are_written_and_bundled(): void
     {
         $topics = (array) config('admin_help.topics', []);
-        $this->assertCount(32, $topics);
+        $this->assertCount(47, $topics);
         foreach (array_keys($topics) as $slug) {
             $this->assertFileExists(resource_path('help/'.$slug.'.md'), $slug);
             $article = BundledHelpArticles::get($slug);
@@ -101,6 +102,21 @@ final class AdminHelpTest extends TestCase
             $this->assertStringContainsString('## ', $article, $slug);
             $this->assertStringNotContainsString('Artigo temporariamente indisponível', $article, $slug);
         }
+    }
+
+    public function test_analytics_pages_link_to_their_wiki_articles(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $topics = collect(config('admin_help.topics'))->where('group', 'Analytics');
+        $this->assertCount(15, $topics);
+        foreach ($topics->except('analytics') as $topic => $metadata) {
+            $page = $topic === 'analytics-visao-geral' ? 'analytics' : $topic;
+            $route = 'filament.admin.pages.'.$page;
+            $this->assertSame($topic, AdminHelpContext::topicForRoute($route));
+            $this->get(route($route))->assertOk()->assertSee('topico='.$topic.'"', false);
+            $this->get(Help::getUrl(['topico' => $topic]))->assertOk()->assertSee($metadata['title']);
+        }
+        $this->get(Help::getUrl(['q' => 'termo exibido']))->assertOk()->assertSee('Analytics: Pesquisas');
     }
 
     public function test_every_article_renders_real_content_in_admin(): void

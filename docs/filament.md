@@ -166,3 +166,18 @@ A seção **Identidade visual** em Configurações da loja permite ao administra
 O grupo de navegação **Conteúdo da loja** contém as páginas **Quem somos** (`/admin/conteudo/quem-somos`) e **Política de trocas e devoluções** (`/admin/conteudo/politica-de-trocas-e-devolucoes`). O editor compartilhado `InstitutionalPageEditor` oferece Título público, Conteúdo institucional com RichEditor, Título SEO e Descrição SEO, além da data da última atualização. A persistência é feita por `SaveInstitutionalPageAction` na tabela `institutional_pages` usando chaves estáveis (`about` e `exchanges`); abrir a tela não grava nada. Sem registro `about`, o formulário parte do conteúdo atual de `config/storefront.about` e a página pública mantém o fallback em cards. Sem registro `exchanges`, o formulário parte vazio e a página pública mostra um estado neutro de política em preparação.
 
 A autorização usa a permissão `institutional_pages` (`Conteúdo — Páginas institucionais`), disponível no grupo Operacional e em grupos personalizados que a receberem. O HTML é sanitizado pelo `ProductDescription`; scripts, eventos e URLs perigosas não são persistidos. O storefront preserva as rotas `store.about` (`/quem-somos`) e `store.exchanges` (`/politica-de-trocas-e-devolucoes`), o layout do tema ativo e os cinco templates; não há cache de aplicação para o conteúdo, portanto a alteração salva aparece na próxima requisição. A página de trocas e devoluções é linkada no rodapé dos três componentes de rodapé que atendem os cinco templates e no checkout, onde o link abre em nova aba para não perder os dados preenchidos. Novas políticas institucionais devem criar outra subclasse com chave estável, sem duplicar formulário, Action ou sanitização.
+
+## Analytics
+
+O grupo **Analytics** possui páginas próprias em `app/Filament/Pages/Analytics`, registradas por descoberta automática no `AdminPanelProvider`:
+
+- Visão geral, Tempo real, Público, Aquisição, Localização, Tecnologia, Navegação, Pesquisas, Produtos, Eventos, Conversão, Retenção e Diagnóstico exigem `AdminPermissions::ANALYTICS_VIEW`.
+- Configurações exige `AdminPermissions::ANALYTICS_SETTINGS`.
+- As páginas consolidadas usam o mesmo layout de filtros e os componentes Blade em `resources/views/filament/pages/analytics/partials`; Tempo real não exibe filtros de período/dimensão.
+- O grupo não altera o dashboard comercial existente e segue a cor primária vermelha, cards claros e layout responsivo do painel.
+
+As consultas ficam em `App\Actions\Analytics\BuildAnalyticsReport` e `BuildAnalyticsDiagnostics`; as páginas apenas orquestram filtros e renderizam o resultado.
+
+Somente Tempo real faz polling (`30s`, visível). As tabelas dos relatórios paginam os rankings retornados. Consulte **Ajuda → Analytics** e [as fórmulas e limites](analytics.md) antes de comparar os números com o Financeiro.
+
+A central **Ajuda e tutoriais → Analytics** tem um guia inicial com filtros/glossário e 14 artigos específicos. O atalho **Ajuda desta tela** abre o artigo de cada página pelo `AdminHelpContext`. Depois de editar os guias em `resources/help`, rode `php scripts/sync-help-articles.php` e `php scripts/sync-help-articles.php --check` para atualizar e validar a cópia PHP incorporada.

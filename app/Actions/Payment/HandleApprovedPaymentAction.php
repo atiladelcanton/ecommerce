@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Payment;
 
+use App\Actions\Analytics\RecordOrderAnalytics;
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Coupon\ManageCouponUsageAction;
 use App\Actions\Order\TransitionOrderStatusAction;
@@ -61,6 +62,8 @@ final class HandleApprovedPaymentAction
                 );
             }
 
+            RecordOrderAnalytics::purchaseAfterCommit($lockedOrder->id);
+
             return $lockedOrder->refresh();
         }, 3);
     }
@@ -73,6 +76,8 @@ final class HandleApprovedPaymentAction
         $order->preorder_review_payment_id ??= $payment->id;
         $order->preorder_financial_resolved_at = null;
         $order->save();
+
+        RecordOrderAnalytics::purchaseAfterCommit($order->id);
 
         DB::afterCommit(fn () => Log::warning('Preorder payment requires financial review.', [
             'order_id' => $order->id,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Order;
 
+use App\Actions\Analytics\RecordOrderAnalytics;
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Coupon\ManageCouponUsageAction;
 use App\Actions\Payment\HandleApprovedPaymentAction;
@@ -11,6 +12,7 @@ use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 use App\Domain\Payment\Data\PaymentRequest;
 use App\Domain\Payment\Enums\PaymentStatus;
+use App\Domain\Payment\Exceptions\CheckoutRejected;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Shipping\Enums\ShippingPricingStatus;
 use App\Infrastructure\Payments\AsaasGateway;
@@ -111,9 +113,8 @@ final class PayOrderAction
         try {
             $remote = $gateway->createPayment($request);
         } catch (ValidationException $exception) {
-            // A provider 4xx validation response is a definite rejection, not an
-            // uncertain remote checkout. Allow a new attempt after explicit retry.
-            DB::transaction(function () use ($attempt): void {
+            // Local validation and explicit provider rejection both allow a retry.
+            DB::transaction(function () use ($attempt, $exception): void {
                 $order = Order::query()->lockForUpdate()->findOrFail($attempt->order_id);
                 $current = Payment::query()->lockForUpdate()->findOrFail($attempt->id);
                 if ($current->status === PaymentStatus::PENDING && str_starts_with($current->external_id, 'initiating-')) {
@@ -121,6 +122,9 @@ final class PayOrderAction
                     $order->update(['payment_status' => PaymentStatus::FAILED]);
                     app(ManageOrderInventoryAction::class)->releasePaymentHold($order);
                     app(ManageCouponUsageAction::class)->release($order);
+                    if ($exception instanceof CheckoutRejected) {
+                        RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->paymentFailed($current));
+                    }
                 }
             }, 3);
             throw $exception;
@@ -142,6 +146,9 @@ final class PayOrderAction
                     'provider_status' => $remote->providerStatus,
                     'status_detail' => $remote->statusDetail,
                 ]);
+            }
+            if ($payment->external_id === $remote->externalId) {
+                RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->paymentStarted($payment));
             }
             if ($remote->status === PaymentStatus::APPROVED && $remote->isDemo) {
                 $payment->update(['external_id' => $remote->externalId]);
