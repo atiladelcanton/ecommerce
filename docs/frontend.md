@@ -21,6 +21,12 @@ Planned sequence:
 
 Hero-to-category spacing is 56px; subsequent sections use 64px, with 72px before the footer. Home, promotions, related products and `/produtos` share `components/store/product-card.blade.php` and its common CSS. The catalog grid uses 1/2/3/4 columns across mobile/tablet/desktop/wide desktop; filters retain their existing behavior.
 
+## Enquadramento das imagens nos cards (2026-12-16)
+
+Os cards da vitrine usam `App\Support\Storefront\ProductImageFraming` para detectar margens brancas internas nos arquivos cadastrados e enquadrar o produto com `clip-path` e transformação CSS, sem alterar os arquivos originais, o upload ou o armazenamento. O cálculo é feito uma vez por arquivo e versão, com cache, e cada proporção de card (`1:1`, `4:5`, `.86`, `.85`) ajusta o preenchimento por variável CSS. Imagens que já preenchem o quadro permanecem sem recorte. O `object-fit: contain` continua sendo usado apenas depois do recorte, preservando o produto inteiro.
+
+Os CSS estáticos da vitrine (`blog.css`, templates e `appearance.css`) recebem versão por hash do arquivo via `App\Support\Storefront\Asset::versioned`, evitando cache antigo do navegador após alterações visuais.
+
 ## Product detail
 
 - breadcrumb

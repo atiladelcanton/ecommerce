@@ -24,15 +24,15 @@
     @if($logoUrl)
         <link rel="icon" href="{{ $logoUrl }}">
     @endif
-    <link rel="stylesheet" href="{{ asset('css/blog.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Storefront\Asset::versioned('css/blog.css') }}">
     <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if($storefrontTemplate === 2)
-        <link rel="stylesheet" href="{{ asset('css/storefront/templates/warehouse.css') }}">
+        <link rel="stylesheet" href="{{ \App\Support\Storefront\Asset::versioned('css/storefront/templates/warehouse.css') }}">
     @elseif(in_array($storefrontTemplate, [3, 4, 5], true))
-        <link rel="stylesheet" href="{{ asset('css/storefront/templates/creative.css') }}">
+        <link rel="stylesheet" href="{{ \App\Support\Storefront\Asset::versioned('css/storefront/templates/creative.css') }}">
     @endif
-    <link rel="stylesheet" href="{{ asset('css/storefront/appearance.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Storefront\Asset::versioned('css/storefront/appearance.css') }}">
     @livewireStyles
     @stack('head')
     @if(\App\Support\Analytics\AnalyticsSettings::enabled() && \Illuminate\Support\Facades\Route::has('store.analytics.collect') && request()->routeIs(

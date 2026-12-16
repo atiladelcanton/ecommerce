@@ -150,8 +150,21 @@
 .store-product-card { min-width: 0; padding: 0; border: 1px solid var(--color-store-border); border-radius: 10px; overflow: hidden; background: white; transition: border-color .15s; }
 .store-product-card:hover { border-color: #d5d5da; }
 .store-product-card-link { display: flex; flex-direction: column; height: 100%; }
-.store-product-card-image { flex-shrink: 0; border-radius: 0; }
-.store-product-card img { padding: 6px; }
+.store-product-card-image { flex-shrink: 0; border-radius: 0; --product-image-frame-ratio: 1; }
+.store-body .store-product-card img.product-image-framed {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(calc(var(--product-image-width-fill) * 100%), calc(var(--product-image-height-limit) * var(--product-image-frame-ratio, 1) * 100%));
+    height: auto;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    aspect-ratio: var(--product-image-aspect, auto);
+    clip-path: var(--product-image-clip);
+    transform: translate(var(--product-image-x), var(--product-image-y));
+    transform-origin: var(--product-image-origin-x) var(--product-image-origin-y);
+}
 .store-product-card-body { display: flex; flex: 1; flex-direction: column; padding: 1.25rem; }
 .store-product-card-body > p { font-size: .8125rem; line-height: 1.5; }
 .store-product-card h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; min-height: 3.375rem; }

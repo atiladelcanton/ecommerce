@@ -6,7 +6,11 @@ namespace Tests\Feature\Store;
 
 use App\Actions\Catalog\Storefront\GetHomeDataAction;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\Models\ProductImage;
+use App\Domain\Settings\Models\StoreSetting;
+use App\Support\Storefront\Template;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 final class CatalogPresentationTest extends TestCase
@@ -70,5 +74,33 @@ final class CatalogPresentationTest extends TestCase
             ->assertSee('<h2>Benefícios</h2>', false)->assertSee('<strong>Robusto</strong>', false)
             ->assertSee('<ul><li>Fácil operação</li></ul>', false)
             ->assertDontSee('<script>alert(123456)</script>', false);
+    }
+
+    public function test_warehouse_product_card_frames_image_with_internal_white_margins(): void
+    {
+        if (! extension_loaded('gd')) {
+            $this->markTestSkipped('GD extension is required.');
+        }
+
+        Storage::fake('public');
+        $image = imagecreatetruecolor(400, 400);
+        $white = imagecolorallocate($image, 255, 255, 255);
+        imagefilledrectangle($image, 0, 0, 399, 399, $white);
+        $ink = imagecolorallocate($image, 30, 60, 120);
+        imagefilledrectangle($image, 150, 140, 249, 259, $ink);
+        ob_start();
+        imagepng($image);
+        $contents = (string) ob_get_clean();
+        imagedestroy($image);
+        Storage::disk('public')->put('products/framed.png', $contents);
+
+        StoreSetting::query()->updateOrCreate(['id' => 1], ['store_name' => 'Loja Teste', 'template_id' => 2]);
+        Template::forgetCurrentRequest();
+        $product = Product::factory()->create(['is_featured' => true]);
+        ProductImage::factory()->create(['product_id' => $product->id, 'path' => 'products/framed.png', 'is_primary' => true]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('product-image-framed', false)
+            ->assertSee('--product-image-clip: inset(', false);
     }
 }

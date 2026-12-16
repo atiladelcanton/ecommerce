@@ -1,8 +1,12 @@
+@php
+    $primaryImage = $product->images->first();
+    $framing = \App\Support\Storefront\ProductImageFraming::forPath($primaryImage?->path);
+@endphp
 <article class="store-product-card wh-product-card" data-product-id="{{ $product->id }}">
     <a href="{{ route('store.product', $product->slug) }}" class="store-product-card-link" data-analytics-item="{{ $product->id }}" data-category-id="{{ $product->category_id }}">
         <div class="wh-product-picture">
-            @if($product->images->first())
-                <img src="{{ Storage::disk('public')->url($product->images->first()->path) }}" alt="{{ $product->images->first()->alt_text ?: $product->name }}" loading="lazy" width="500" height="500">
+            @if($primaryImage)
+                <img src="{{ Storage::disk('public')->url($primaryImage->path) }}" alt="{{ $primaryImage->alt_text ?: $product->name }}" loading="lazy" width="500" height="500" @if($framing) class="{{ $framing['class'] }}" style="{{ $framing['style'] }}" @endif>
             @else
                 <div class="wh-product-no-image"><x-heroicon-o-photo class="size-10" aria-hidden="true" /><span>Imagem não disponível</span></div>
             @endif
