@@ -11,6 +11,7 @@ use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Coupon\ManageCouponUsageAction;
 use App\Actions\Coupon\QuoteCouponAction;
 use App\Actions\Customer\LinkGuestOrdersToCustomerAction;
+use App\Actions\Payment\ResolvePaymentAvailabilityAction;
 use App\Actions\Shipping\QuoteShippingAction;
 use App\Domain\Cart\CartItem;
 use App\Domain\Catalog\Models\Product;
@@ -42,6 +43,7 @@ final class CreateInitialOrderAction
         private readonly ValidateCheckoutData $validate,
         private readonly QuoteShippingAction $shipping,
         private readonly AuthFactory $auth,
+        private readonly ResolvePaymentAvailabilityAction $paymentAvailability,
     ) {}
 
     public function execute(array $input, string $token, ?string $reviewedPreparation = null): Order
@@ -74,6 +76,14 @@ final class CreateInitialOrderAction
                     throw ValidationException::withMessages(['checkout' => 'Reabra o checkout para finalizar seu pedido.']);
                 }
                 $data = $this->validate->execute($input);
+                if (! $requestFreight) {
+                    $availability = $this->paymentAvailability->execute();
+                    if (! $availability->available) {
+                        throw ValidationException::withMessages([
+                            'payment' => $availability->unavailableReason ?? 'O pagamento online ainda não está disponível. Entre em contato com a loja para concluir sua compra.',
+                        ]);
+                    }
+                }
 
                 return DB::transaction(function () use ($data, $input, $token, $owner, $requestFreight, $reviewedPreparation): Order {
                     $stored = $this->sessionCart->items();

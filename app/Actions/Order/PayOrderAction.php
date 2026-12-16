@@ -59,7 +59,7 @@ final class PayOrderAction
             if (! $integration && ! $registry->fakeAllowed()) {
                 throw ValidationException::withMessages(['payment' => 'O pagamento online ainda não está configurado. Entre em contato com a loja.']);
             }
-            if ($integration && ($integration->provider !== 'asaas' || $integration->accessToken() === '')) {
+            if ($integration && ! $registry->configured($integration)) {
                 throw ValidationException::withMessages(['payment' => 'A integração de pagamento está incompleta. Entre em contato com a loja.']);
             }
 
@@ -136,7 +136,7 @@ final class PayOrderAction
             throw ValidationException::withMessages(['payment' => 'Não foi possível confirmar a criação da cobrança. Não tente pagar novamente; entre em contato com a loja.']);
         }
 
-        DB::transaction(function () use ($attempt, $locked, $remote): void {
+        DB::transaction(function () use ($attempt, $locked, $remote, $registry): void {
             $order = Order::query()->lockForUpdate()->findOrFail($locked->id);
             $payment = Payment::query()->lockForUpdate()->findOrFail($attempt->id);
             if ($payment->status === PaymentStatus::PENDING && str_starts_with($payment->external_id, 'initiating-')) {
@@ -151,6 +151,9 @@ final class PayOrderAction
                 RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->paymentStarted($payment));
             }
             if ($remote->status === PaymentStatus::APPROVED && $remote->isDemo) {
+                if (! $registry->fakeAllowed()) {
+                    throw new \RuntimeException('Demo payment approval is not allowed in this environment.');
+                }
                 $payment->update(['external_id' => $remote->externalId]);
                 app(HandleApprovedPaymentAction::class)->execute($order, $payment);
             }

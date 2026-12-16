@@ -6,6 +6,7 @@ namespace App\Actions\Order;
 
 use App\Actions\Cart\GetCartAction;
 use App\Actions\Coupon\QuoteCouponAction;
+use App\Actions\Payment\ResolvePaymentAvailabilityAction;
 use App\Actions\Shipping\QuoteShippingAction;
 use App\Domain\Order\OrderTotals;
 use App\Domain\Settings\Models\StoreSetting;
@@ -14,7 +15,11 @@ use Illuminate\Validation\ValidationException;
 
 final class GetCheckoutSummaryAction
 {
-    public function __construct(private readonly GetCartAction $cart, private readonly QuoteShippingAction $shipping) {}
+    public function __construct(
+        private readonly GetCartAction $cart,
+        private readonly QuoteShippingAction $shipping,
+        private readonly ResolvePaymentAvailabilityAction $paymentAvailability,
+    ) {}
 
     public function execute(string $postalCode = '', string $selected = 'standard', ?string $couponCode = null): array
     {
@@ -66,6 +71,7 @@ final class GetCheckoutSummaryAction
             'discount' => $discount,
             'totalError' => $totalError,
             'shippingError' => $shippingError,
+            'payment' => $this->paymentAvailability->execute()->toArray(),
         ];
     }
 }

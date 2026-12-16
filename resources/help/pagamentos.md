@@ -14,6 +14,16 @@ A integração operacional configurável do projeto é o **Asaas**, com **checko
 8. Configure no Asaas a URL exibida pelo SABA e os eventos listados no quadro do formulário.
 9. Só então marque **Ativar Asaas no checkout**, salve e faça um teste ponta a ponta.
 
+## Ambientes e disponibilidade no checkout
+
+- **Produção usa somente a integração Produção.** A configuração Sandbox fica para testes em ambiente de desenvolvimento/homologação e não é utilizada em vendas reais, mesmo que esteja ativa.
+- Para aceitar compras, o Asaas precisa estar **Ativo**, com **API Key** preenchida, **Token de autenticação dos Webhooks** com pelo menos 32 caracteres e pelo menos um meio marcado (**Pix** ou **Cartão de crédito**).
+- Se faltar algum desses itens, o checkout mostra **Pagamento indisponível** e impede a finalização sem criar pedido, reservar estoque ou reservar cupom. Corrija a configuração em **Meios de Pagamento**, salve e teste novamente.
+- O checkout exibe somente os meios marcados na configuração. O pagamento é concluído no ambiente seguro do Asaas; voltar ao site não aprova a compra.
+- O pagamento simulado aparece apenas em desenvolvimento/testes. A loja em produção nunca oferece cobrança de teste.
+
+Se o checkout continuar indisponível, confira se o Asaas está ativo, qual ambiente está configurado, se a API Key está preenchida, se o token tem pelo menos 32 caracteres e se há Pix ou cartão marcado.
+
 ## Eventos Asaas esperados pelo sistema
 
 O quadro do administrativo informa a URL exata do webhook, além dos eventos **CHECKOUT_CREATED**, **CHECKOUT_PAID**, **CHECKOUT_CANCELED** e **CHECKOUT_EXPIRED**. Configure **todos os eventos indicados** e o mesmo token nos dois sistemas.
