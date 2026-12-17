@@ -381,11 +381,7 @@ final class ProcessAsaasCheckoutEventAction
 
     private function parseAmount(mixed $value): ?int
     {
-        $raw = is_string($value)
-            ? $value
-            : (is_int($value) || is_float($value) ? json_encode($value, JSON_PRESERVE_ZERO_FRACTION) : null);
-
-        return is_string($raw) ? AsaasGateway::cents($raw) : null;
+        return AsaasGateway::centsFromMixed($value);
     }
 
     private function sumItems(array $items): ?int
@@ -396,8 +392,7 @@ final class ProcessAsaasCheckoutEventAction
                 || ! is_numeric($item['value'] ?? null)) {
                 return null;
             }
-            $raw = is_string($item['value']) ? $item['value'] : json_encode($item['value'], JSON_PRESERVE_ZERO_FRACTION);
-            $cents = AsaasGateway::cents($raw);
+            $cents = AsaasGateway::centsFromMixed($item['value']);
             if ($cents === null || $cents <= 0 || $cents > intdiv(PHP_INT_MAX - $sum, (int) $item['quantity'])) {
                 return null;
             }

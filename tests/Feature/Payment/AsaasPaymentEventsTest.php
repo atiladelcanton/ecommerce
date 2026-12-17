@@ -45,10 +45,10 @@ final class AsaasPaymentEventsTest extends TestCase
     }
 
     /** @return array{0: Product, 1: Order, 2: Payment} */
-    private function createCheckout(): array
+    private function createCheckout(int $price = 10000, int $quantity = 2): array
     {
-        $product = Product::factory()->create(['price' => 10000, 'stock' => 5]);
-        app(AddCartItemAction::class)->execute($product->id, quantity: 2);
+        $product = Product::factory()->create(['price' => $price, 'stock' => 5]);
+        app(AddCartItemAction::class)->execute($product->id, quantity: $quantity);
         Http::fake(['api-sandbox.asaas.com/v3/checkouts' => Http::response(['id' => self::CHECKOUT_ID, 'link' => self::CHECKOUT_LINK], 200)]);
         $order = app(CreateInitialOrderAction::class)->execute([
             'name' => 'Cliente Teste', 'email' => 'cliente@example.test', 'phone' => '11999999999',
@@ -98,6 +98,27 @@ final class AsaasPaymentEventsTest extends TestCase
         $event = PaymentEvent::query()->sole();
         $this->assertNotNull($event->processed_at);
         $this->assertSame(self::CHECKOUT_ID, $event->external_id);
+    }
+
+    public function test_payment_webhook_accepts_json_float_with_high_serialize_precision(): void
+    {
+        $previous = ini_get('serialize_precision');
+        ini_set('serialize_precision', '17');
+
+        try {
+            $this->configure();
+            [$product, $order, $payment] = $this->createCheckout(1961, 1);
+
+            $this->sendPaymentEvent('PAYMENT_RECEIVED', 'evt-payment-precision-01', $this->paymentPayload([
+                'value' => 19.61,
+            ]));
+
+            $this->assertSame(PaymentStatus::APPROVED, $payment->fresh()->status);
+            $this->assertSame(PaymentStatus::APPROVED, $order->fresh()->payment_status);
+            $this->assertSame(4, $product->fresh()->stock);
+        } finally {
+            ini_set('serialize_precision', (string) $previous);
+        }
     }
 
     public function test_checkout_and_payment_webhooks_for_same_confirmation_do_not_duplicate_effects(): void

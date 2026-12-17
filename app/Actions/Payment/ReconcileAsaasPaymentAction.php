@@ -12,6 +12,7 @@ use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\PaymentIntegration;
 use App\Infrastructure\Payments\AsaasGateway;
+use App\Support\BrazilianMoney;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -263,9 +264,16 @@ final class ReconcileAsaasPaymentAction
 
         $amount = $this->parseAmount($row['value'] ?? null);
         if ($amount === null || $amount !== $payment->amount_cents || $order->total_cents !== $payment->amount_cents) {
+            $remote = $amount !== null ? BrazilianMoney::display($amount) : 'inválido';
+            $expected = BrazilianMoney::display($payment->amount_cents);
+            $orderTotal = $order->total_cents !== null ? BrazilianMoney::display($order->total_cents) : 'não definido';
+
             return AsaasPaymentInspection::make(
                 AsaasPaymentInspection::MISMATCH,
-                message: 'Valor da cobrança Asaas diverge do pedido; não aprovar automaticamente.',
+                providerStatus: is_string($row['status'] ?? null) ? $row['status'] : null,
+                amountCents: $amount,
+                providerPaymentId: is_string($row['id'] ?? null) && $row['id'] !== '' ? $row['id'] : null,
+                message: 'Valor da cobrança Asaas ('.$remote.') diverge do pedido (total '.$orderTotal.', pagamento '.$expected.'); não aprovar automaticamente.',
             );
         }
 
@@ -334,11 +342,7 @@ final class ReconcileAsaasPaymentAction
 
     private function parseAmount(mixed $value): ?int
     {
-        $raw = is_string($value)
-            ? $value
-            : (is_int($value) || is_float($value) ? json_encode($value, JSON_PRESERVE_ZERO_FRACTION) : null);
-
-        return is_string($raw) ? AsaasGateway::cents($raw) : null;
+        return AsaasGateway::centsFromMixed($value);
     }
 
     private function flag(Payment $payment, string $message): void

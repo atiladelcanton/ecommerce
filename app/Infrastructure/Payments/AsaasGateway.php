@@ -11,6 +11,7 @@ use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Exceptions\CheckoutRejected;
 use App\Domain\Payment\Models\PaymentIntegration;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -35,7 +36,32 @@ final class AsaasGateway implements PaymentGateway
         if ($whole > intdiv(PHP_INT_MAX - 99, 100)) {
             return null;
         }
+
         return ($whole * 100) + (int) str_pad($matches[2] ?? '', 2, '0');
+    }
+
+    /**
+     * Parse a JSON-decoded provider amount. JSON numbers become PHP floats with
+     * binary noise, and json_encode may expose it when serialize_precision is 17.
+     */
+    public static function centsFromMixed(mixed $value): ?int
+    {
+        if (is_string($value)) {
+            return self::cents($value);
+        }
+        if (is_int($value)) {
+            return self::cents((string) $value);
+        }
+        if (is_float($value)) {
+            if (! is_finite($value) || $value < 0 || $value > 1_000_000_000_000) {
+                return null;
+            }
+            $normalized = rtrim(rtrim(sprintf('%.6F', $value), '0'), '.');
+
+            return self::cents($normalized === '' ? '0' : $normalized);
+        }
+
+        return null;
     }
 
     /**
@@ -228,10 +254,11 @@ final class AsaasGateway implements PaymentGateway
         return $this->client()->get('/myAccount/status/')->successful();
     }
 
-    private function client(): \Illuminate\Http\Client\PendingRequest
+    private function client(): PendingRequest
     {
         $base = $this->integration->environment === 'production'
             ? 'https://api.asaas.com/v3' : 'https://api-sandbox.asaas.com/v3';
+
         return Http::baseUrl($base)->acceptJson()->withHeaders([
             'access_token' => $this->integration->accessToken(),
             'User-Agent' => 'SabaEcommerce/1.0 (payment-integration)',

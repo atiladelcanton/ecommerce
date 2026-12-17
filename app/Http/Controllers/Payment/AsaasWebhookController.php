@@ -200,10 +200,6 @@ final class AsaasWebhookController
 
     private function parseAmount(mixed $value): ?int
     {
-        $raw = is_string($value)
-            ? $value
-            : (is_int($value) || is_float($value) ? json_encode($value, JSON_PRESERVE_ZERO_FRACTION) : null);
-
-        return is_string($raw) ? AsaasGateway::cents($raw) : null;
+        return AsaasGateway::centsFromMixed($value);
     }
 }
