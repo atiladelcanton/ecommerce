@@ -29,9 +29,10 @@ Referência oficial: [Como criar e gerir chaves de API no Asaas](https://docs.as
 
 1. Na tela de Meios de Pagamento do SABA, copie a **URL do webhook Asaas exibida pelo painel**. Não invente uma URL.
 2. No painel do Asaas, procure configuração de **Webhooks** e cadastre a URL.
-3. Configure os eventos **CHECKOUT_CREATED, CHECKOUT_PAID, CHECKOUT_CANCELED e CHECKOUT_EXPIRED** indicados pelo SABA.
-4. Configure o **mesmo token de autenticação** definido no SABA.
+3. Configure os eventos **CHECKOUT_CREATED, CHECKOUT_PAID, CHECKOUT_CANCELED, CHECKOUT_EXPIRED, PAYMENT_CONFIRMED, PAYMENT_RECEIVED, PAYMENT_OVERDUE e PAYMENT_REFUNDED** indicados pelo SABA (**PAYMENT_CREATED** é opcional).
+4. Configure o **mesmo token de autenticação** definido no SABA (é diferente da API Key e precisa ter pelo menos 32 caracteres).
 5. Salve, realize compra no Sandbox e confirme se o pedido muda de **Recebido** para **Pago** após notificação válida.
+6. Se a conta Asaas também for usada por outra loja ou sistema, cadastre um webhook separado para esta loja. O SABA ignora eventos de checkouts que não pertencem a ele.
 
 Referências: [documentação inicial do Asaas](https://docs.asaas.com/docs/visao-geral), [ambiente Sandbox](https://docs.asaas.com/docs/sandbox) e [API Keys](https://docs.asaas.com/docs/chaves-de-api).
 
@@ -45,7 +46,7 @@ Referências: [documentação inicial do Asaas](https://docs.asaas.com/docs/visa
 ## Erros comuns
 
 - **401/sem conexão:** chave inválida ou ambiente incorreto.
-- **Cobrança aprovada no Asaas, pedido pendente:** webhook não chegou, URL ou token divergente, ou evento ainda não processado.
+- **Cobrança aprovada no Asaas, pedido pendente:** webhook não chegou, URL ou token divergente, fila parada ou evento ainda não processado. Use **Conferir no Asaas** em Meios de Pagamento ou execute `php artisan saba:payments:reconcile {número-do-pedido}`; nenhuma dessas conferências cria cobrança nova.
 - **Cancelamento não liberou reserva:** aguarde confirmação terminal autenticada; investigue no painel Asaas e com suporte técnico.
 
 **Importante:** este roteiro ensina a **criar e conectar sua conta**, não concede acesso ao dinheiro da empresa nem determina taxas cobradas pelo provedor.

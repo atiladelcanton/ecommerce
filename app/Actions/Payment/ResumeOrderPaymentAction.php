@@ -9,6 +9,7 @@ use App\Actions\Coupon\ManageCouponUsageAction;
 use App\Actions\Order\PayOrderAction;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
+use App\Domain\Payment\Data\AsaasPaymentInspection;
 use App\Domain\Payment\Data\PaymentResumeResult;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Models\Payment;
@@ -29,6 +30,7 @@ final class ResumeOrderPaymentAction
         private readonly DescribeOrderPaymentAction $describe,
         private readonly PaymentGatewayRegistry $registry,
         private readonly ManageOrderInventoryAction $inventory,
+        private readonly ReconcileAsaasPaymentAction $reconcile,
     ) {}
 
     public function execute(Order $order): PaymentResumeResult
@@ -107,6 +109,10 @@ final class ResumeOrderPaymentAction
             if ($outcome === 'changed') {
                 $order->refresh();
                 if ($order->payment_status === PaymentStatus::APPROVED) {
+                    if ($order->preorder_review_payment_id !== null) {
+                        return PaymentResumeResult::notice('Pagamento identificado e em análise pela loja. Nenhuma nova cobrança foi criada.', 'warning');
+                    }
+
                     return PaymentResumeResult::notice('O pagamento deste pedido já foi confirmado.', 'success');
                 }
 
@@ -160,6 +166,40 @@ final class ResumeOrderPaymentAction
             || $payment->environment !== $this->registry->checkoutEnvironment()
             || ! preg_match('/^[A-Za-z0-9_-]{12,100}$/', (string) $payment->external_id)) {
             $this->flagReview($payment, 'Cobrança vencida não pôde ser validada para cancelamento automático: conferir no Asaas antes de tentar novamente.');
+
+            return 'failed';
+        }
+
+        // Before cancelling or creating another charge, confirm authoritatively that
+        // the expired checkout was not already paid in Asaas (late webhook scenario).
+        try {
+            $inspection = $this->reconcile->inspect($payment);
+        } catch (\Throwable $exception) {
+            Log::warning('Asaas expired checkout status check failed.', ['payment_id' => $payment->id, 'exception' => $exception::class]);
+            $this->flagReview($payment, 'Não foi possível confirmar no Asaas a situação da cobrança vencida: nenhuma nova cobrança foi criada.');
+
+            return 'failed';
+        }
+        if ($inspection->isPaid()) {
+            try {
+                $this->reconcile->apply($payment, $inspection);
+            } catch (\Throwable $exception) {
+                Log::warning('Asaas paid reconciliation during resume failed.', ['payment_id' => $payment->id, 'exception' => $exception::class]);
+                $this->flagReview($payment, 'Pagamento localizado no Asaas, mas não foi possível atualizar o pedido: conferência necessária. Não gere nova cobrança.');
+
+                return 'failed';
+            }
+            $payment->refresh();
+            if ($payment->status === PaymentStatus::APPROVED) {
+                return 'changed';
+            }
+            $this->flagReview($payment, 'Pagamento já consta como recebido no Asaas: nenhuma nova cobrança foi criada. Aguarde conferência da loja.');
+
+            return 'failed';
+        }
+        if (! in_array($inspection->state, [AsaasPaymentInspection::NOT_FOUND, AsaasPaymentInspection::PENDING], true)) {
+            $reason = $inspection->message ?? 'Não foi possível confirmar no Asaas que a cobrança vencida está sem pagamento.';
+            $this->flagReview($payment, mb_substr($reason.' Nenhuma nova cobrança foi criada.', 0, 255));
 
             return 'failed';
         }

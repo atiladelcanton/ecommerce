@@ -19,6 +19,7 @@ final class Payment extends Model
         'order_id',
         'gateway',
         'external_id',
+        'provider_payment_id',
         'status',
         'amount_cents',
         'is_demo',

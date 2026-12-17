@@ -3,8 +3,9 @@
 use App\Actions\Catalog\ManageOrderInventoryAction;
 use App\Actions\Coupon\ExpireUnusedCouponReservationsAction;
 use App\Domain\Access\Models\AdminGroup;
-use App\Support\Analytics\AnalyticsSettings;
+use App\Domain\Payment\Models\PaymentIntegration;
 use App\Models\User;
+use App\Support\Analytics\AnalyticsSettings;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -25,6 +26,19 @@ Artisan::command('saba:expire-coupon-reservations', function (): void {
 })->purpose('Liberar reservas de cupons abandonadas e sem cobrança pendente');
 
 Schedule::command('saba:expire-coupon-reservations')->everyFiveMinutes()->withoutOverlapping();
+
+// Consulta somente leitura no Asaas (GET /payments?checkoutSession=...), em lotes
+// limitados e com intervalo mínimo de 5 minutos por pagamento. Nunca cria cobrança.
+Schedule::command('saba:payments:reconcile --all-pending --limit=25')
+    ->everyTenMinutes()
+    ->withoutOverlapping()
+    ->when(function (): bool {
+        try {
+            return PaymentIntegration::query()->where('provider', 'asaas')->where('is_enabled', true)->exists();
+        } catch (Throwable) {
+            return false;
+        }
+    });
 
 Schedule::command('analytics:consolidate')->everyFifteenMinutes()->timezone('UTC')
     ->when(fn (): bool => AnalyticsSettings::enabled());

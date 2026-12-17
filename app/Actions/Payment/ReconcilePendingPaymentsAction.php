@@ -19,17 +19,25 @@ final class ReconcilePendingPaymentsAction
             })->orderBy('last_checked_at')->orderBy('id')->limit($limit)->get()->each(function (Payment $payment) use (&$count): void {
                 try {
                     if ($payment->gateway === 'asaas') {
-                        // Asaas Checkout has no documented GET checkout/status and no safe
-                        // replay-idempotency guarantee for POST /checkouts. Await signed webhook.
-                        if (str_starts_with($payment->external_id, 'initiating-') && ! $payment->needs_review) {
-                            $payment->update(['needs_review' => true, 'review_reason' => 'Criação Asaas inconclusiva: verificar no Asaas antes de tentar novamente.']);
+                        if (str_starts_with((string) $payment->external_id, 'initiating-')) {
+                            $payment->update([
+                                'needs_review' => true,
+                                'review_reason' => 'Criação Asaas inconclusiva: verificar no Asaas antes de tentar novamente.',
+                                'last_checked_at' => now(),
+                            ]);
+                        } else {
+                            // Read-only remote lookup of GET /payments?checkoutSession=...
+                            // Complements webhooks without creating another charge.
+                            app(ReconcileAsaasPaymentAction::class)->execute($payment);
+                            $payment->refresh();
+                            if ($payment->status === PaymentStatus::PENDING
+                                && $payment->expires_at?->addMinutes(20)->isPast()
+                                && ! $payment->needs_review) {
+                                // The local timer is NOT proof of financial expiration.
+                                $payment->update(['needs_review' => true, 'review_reason' => Payment::ASYNC_TIMEOUT_REVIEW_REASON]);
+                            }
                         }
-                        if (! str_starts_with($payment->external_id, 'initiating-') && $payment->expires_at?->addMinutes(20)->isPast() && ! $payment->needs_review) {
-                            // The local timer is NOT proof of financial expiration.
-                            $payment->update(['needs_review' => true, 'review_reason' => Payment::ASYNC_TIMEOUT_REVIEW_REASON]);
-                        }
-                        $payment->update(['last_checked_at' => now()]);
-                    } elseif (! str_starts_with($payment->external_id, 'ORD')) {
+                    } elseif (! str_starts_with((string) $payment->external_id, 'ORD')) {
                         // Legacy provider records require review; never replay an ambiguous create from cron.
                         $payment->update(['needs_review' => true,
                             'review_reason' => 'Criação de cobrança sem identificador remoto: conciliação manual necessária.',

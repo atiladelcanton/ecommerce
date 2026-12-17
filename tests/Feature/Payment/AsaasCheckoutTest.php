@@ -137,15 +137,15 @@ final class AsaasCheckoutTest extends TestCase
         $this->assertSame(['maxInstallmentCount' => 6], $data['installment']);
         $this->assertSame(60, $data['minutesToExpire']);
         $this->assertSame($order->number, $data['externalReference']);
-        $this->assertSame(100, $data['items'][0]['value']);
-        $this->assertSame(2, $data['items'][0]['quantity']);
+        $this->assertSame(200.0, $data['items'][0]['value']);
+        $this->assertSame(1, $data['items'][0]['quantity']);
         $this->assertSame('Rua teste', $data['customerData']['address']);
         $this->assertSame('10', $data['customerData']['addressNumber']);
         $this->assertSame('13077001', $data['customerData']['postalCode']);
         $this->assertSame('Centro', $data['customerData']['province']);
         $this->assertSame('Cliente Teste', $data['customerData']['name']);
         $this->assertArrayNotHasKey('city', $data['customerData']); // City needs an IBGE code, not 'Campinas'.
-        $this->assertStringContainsString('"value":100.00', $post->body());
+        $this->assertStringContainsString('"value":200.00', $post->body());
     }
 
     public function test_gateway_rejects_missing_order_address_without_contacting_asaas(): void

@@ -26,7 +26,13 @@ Se o checkout continuar indisponível, confira se o Asaas está ativo, qual ambi
 
 ## Eventos Asaas esperados pelo sistema
 
-O quadro do administrativo informa a URL exata do webhook, além dos eventos **CHECKOUT_CREATED**, **CHECKOUT_PAID**, **CHECKOUT_CANCELED** e **CHECKOUT_EXPIRED**. Configure **todos os eventos indicados** e o mesmo token nos dois sistemas.
+O quadro do administrativo informa a URL exata do webhook, além dos eventos **CHECKOUT_CREATED**, **CHECKOUT_PAID**, **CHECKOUT_CANCELED**, **CHECKOUT_EXPIRED**, **PAYMENT_CONFIRMED**, **PAYMENT_RECEIVED**, **PAYMENT_OVERDUE** e **PAYMENT_REFUNDED** (**PAYMENT_CREATED** é opcional). Configure **todos os eventos indicados** e o mesmo token nos dois sistemas.
+
+- O token do webhook é diferente da API Key e deve ter pelo menos 32 caracteres.
+- Se a mesma conta Asaas também atende outra loja ou sistema, cadastre um webhook separado para esta loja, com a URL e o token do SABA. Eventos de checkouts de outra aplicação são ignorados sem alterar nem gravar dados desta loja.
+- O SABA confere o pagamento tanto pelos eventos de checkout quanto pelos eventos de cobrança. Um pagamento confirmado é aplicado uma única vez mesmo que cheguem notificações repetidas.
+- Um **estorno/chargeback** notificado pelo Asaas não devolve estoque automaticamente: o pagamento e o pedido ficam sinalizados para conferência manual.
+- Além dos webhooks, o sistema consulta periodicamente pagamentos pendentes no Asaas (somente leitura, a cada 10 minutos) e oferece o comando `php artisan saba:payments:reconcile {número-do-pedido} [--dry-run]`. Nenhuma dessas conferências cria nova cobrança.
 
 ## Frete sob consulta: quando a cobrança começa?
 
@@ -45,8 +51,8 @@ Para ambiente local/Sandbox, configure uma URL HTTPS de teste acessível externa
 Na área **Minha conta**, em **Meus pedidos** e no acompanhamento, o cliente pode clicar **Pagar pedido** quando o pedido estiver aberto e sem bloqueio de frete ou revisão financeira.
 
 - Se a cobrança ainda estiver válida, o sistema reaproveita o mesmo checkout do Asaas, sem criar outra cobrança.
-- Se a cobrança anterior venceu, o sistema tenta cancelá-la no Asaas e só depois gera uma nova cobrança para o mesmo pedido, mantendo o valor registrado na compra.
-- Se o cancelamento da cobrança antiga não for confirmado, o sistema **não** cria outra cobrança e sinaliza o pagamento para revisão. Confira a cobrança no painel Asaas antes de orientar o cliente.
+- Se a cobrança anterior venceu, o sistema primeiro consulta o Asaas. Se o pagamento já tiver sido confirmado, ele aplica a confirmação ao pedido sem criar outra cobrança. Se não houver pagamento confirmado, tenta cancelar a cobrança antiga e só depois gera uma nova cobrança para o mesmo pedido, mantendo o valor registrado na compra.
+- Se a consulta ou o cancelamento da cobrança antiga não for confirmado, o sistema **não** cria outra cobrança e sinaliza o pagamento para revisão. Confira a cobrança no painel Asaas (ou use **Conferir no Asaas**) antes de orientar o cliente.
 - Pedido em análise de pré-venda, aguardando cotação de frete ou com outra revisão financeira não mostra o botão de pagar.
 
 ## Como verificar o pagamento de um pedido
@@ -54,12 +60,13 @@ Na área **Minha conta**, em **Meus pedidos** e no acompanhamento, o cliente pod
 1. Abra **[Pedidos](/admin/orders)** e encontre a compra.
 2. Veja o status operacional e o **status do pagamento**, que são conceitos separados.
 3. Consulte o histórico do pedido e dados de pagamentos.
-4. Se o comprador afirma que pagou, mas o pedido ainda consta recebido, confira a transação na conta Asaas e a entrega/validação do webhook.
+4. Se o comprador afirma que pagou, mas o pedido ainda consta recebido, confira a transação na conta Asaas, a entrega/validação do webhook e, em **Meios de Pagamento → Últimas cobranças Asaas**, use **Conferir no Asaas** na cobrança pendente. Essa ação apenas consulta o provedor e aplica a confirmação, se existir; não cria nova cobrança.
 5. Não altere manualmente o status para Pago sem confirmação autoritativa do gateway.
+6. Se a confirmação existir no Asaas mas não aparecer na lista administrativa, verifique se o worker da fila (`php artisan queue:work`) e o agendador (`php artisan schedule:run`) estão rodando.
 
 ## Cancelamento e revisão
 
-Em **Meios de Pagamento → Últimas cobranças Asaas** aparecem cobranças e sinalizações como **Requer revisão**. Para cobranças pendentes elegíveis existe a ação **Solicitar cancelamento**.
+Em **Meios de Pagamento → Últimas cobranças Asaas** aparecem cobranças e sinalizações como **Requer revisão**. Para cobranças pendentes elegíveis com checkout identificado existem as ações **Conferir no Asaas** (consulta o status atual sem criar cobrança) e **Solicitar cancelamento** (pede o cancelamento remoto ao Asaas).
 
 > **Solicitar cancelamento não significa cancelar instantaneamente nem liberar estoque/cupom.** O sistema aguarda confirmação definitiva do Asaas. **Cancelar um pedido não é automaticamente reembolso**. O estorno/reembolso, quando aplicável, deve ser tratado como procedimento financeiro próprio e confirmado no Asaas.
 

@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
-use App\Actions\Payment\UpdateAsaasIntegrationAction;
 use App\Actions\Payment\CancelAsaasCheckoutAction;
+use App\Actions\Payment\ReconcileAsaasPaymentAction;
+use App\Actions\Payment\UpdateAsaasIntegrationAction;
+use App\Domain\Access\AdminPermissions;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\PaymentIntegration;
 use App\Infrastructure\Payments\AsaasGateway;
-use App\Models\User;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
-use App\Domain\Access\AdminPermissions;
 use Filament\Pages\Page;
 use Illuminate\Validation\ValidationException;
 
@@ -108,6 +107,7 @@ final class PaymentMethods extends Page
         $integration = PaymentIntegration::query()->where('provider', 'asaas')->where('environment', $this->environment)->first();
         if (! $integration || $integration->accessToken() === '') {
             Notification::make()->warning()->title('Salve a API Key antes de testar.')->send();
+
             return;
         }
         try {
@@ -130,6 +130,33 @@ final class PaymentMethods extends Page
             Notification::make()->warning()->title('Cancelamento solicitado. A reserva será liberada somente após confirmação do Asaas.')->send();
         } catch (\Throwable $exception) {
             Notification::make()->danger()->title('Não foi possível cancelar automaticamente. Verifique a cobrança no Asaas.')->send();
+        }
+    }
+
+    public function checkPayment(int $paymentId, ReconcileAsaasPaymentAction $action): void
+    {
+        abort_unless(self::canAccess(), 403);
+        $payment = Payment::query()->findOrFail($paymentId);
+        abort_unless($payment->gateway === 'asaas', 404);
+
+        try {
+            $inspection = $action->execute($payment);
+            $payment->refresh();
+            if ($payment->status === PaymentStatus::APPROVED) {
+                Notification::make()->success()->title('Pagamento confirmado pelo Asaas e aplicado ao pedido.')->send();
+            } elseif ($payment->needs_review) {
+                Notification::make()->warning()->title('Conferência financeira necessária')
+                    ->body((string) $payment->review_reason)->send();
+            } else {
+                Notification::make()->info()
+                    ->title('Situação consultada no Asaas: '.($inspection->providerStatus ?? $inspection->state))
+                    ->body('Nenhuma nova cobrança foi criada e o pedido não foi alterado.')
+                    ->send();
+            }
+        } catch (\Throwable) {
+            Notification::make()->danger()
+                ->title('Não foi possível consultar o Asaas agora. A reserva foi mantida e nenhuma nova cobrança foi criada.')
+                ->send();
         }
     }
 

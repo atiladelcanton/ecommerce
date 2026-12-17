@@ -105,7 +105,7 @@ Implemented guest checkout slice:
 - `order_items`: order FK with cascade, nullable product/variant FKs with null-on-delete so catalog deletion preserves historical items; product_name/product_sku, nullable variant_name/variant_value, regular_unit_price, effective unit_price, quantity and total snapshots. All monetary columns are unsigned BIGINT integer cents. Indexed order FK.
 - `order_addresses`: unique order FK with cascade and postal_code, street, number, nullable complement, neighborhood, city and state snapshots. This is the order's immutable delivery address, independent of future customer address management.
 - `order_status_histories`: order FK, optional admin user FK, nullable from_status, to_status, description and timestamps; indexed `(order_id, created_at)`. It records both manual admin transitions and automatic payment/shipping transitions.
-- `payments`: order FK, gateway, external ID/status, integer-cent amount, checkout metadata and timestamps. Payment status remains separate from order operational status.
+- `payments`: order FK, gateway, external ID/status, optional `provider_payment_id` (the Asaas charge that produced a paid/refunded outcome), integer-cent amount, checkout metadata, review flags and timestamps. Payment status remains separate from order operational status.
 - One transaction writes the order, line/address snapshots, payment approval and status history. Session clearing happens only after commit. Cache locking and the unique checkout_token protect repeated submissions; confirmation access requires the originating session.
 
 ### Payment

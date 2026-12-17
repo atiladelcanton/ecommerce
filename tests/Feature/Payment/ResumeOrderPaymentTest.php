@@ -48,13 +48,16 @@ final class ResumeOrderPaymentTest extends TestCase
         ]);
     }
 
-    private function fakeGateway(int $cancelStatus = 200): void
+    private function fakeGateway(int $cancelStatus = 200, ?array $paymentsResponse = null, int $paymentsStatus = 200): void
     {
         Http::fake([
             'api-sandbox.asaas.com/v3/checkouts' => Http::sequence()
                 ->push(['id' => self::CHECKOUT_ID, 'link' => self::CHECKOUT_LINK], 200)
                 ->push(['id' => self::NEW_CHECKOUT_ID, 'link' => self::NEW_CHECKOUT_LINK], 200),
             'api-sandbox.asaas.com/v3/checkouts/*/cancel' => Http::response(['id' => self::CHECKOUT_ID, 'status' => 'CANCELED'], $cancelStatus),
+            'api-sandbox.asaas.com/v3/payments*' => $paymentsResponse !== null
+                ? Http::response($paymentsResponse, $paymentsStatus)
+                : Http::response(['data' => [], 'hasMore' => false], 200),
         ]);
     }
 
@@ -165,9 +168,64 @@ final class ResumeOrderPaymentTest extends TestCase
         $this->assertNull($reservation->released_at);
         $this->assertNull($reservation->consumed_at);
 
-        Http::assertSentCount(3);
+        Http::assertSentCount(4);
+        Http::assertSent(fn ($request) => $request->method() === 'GET'
+            && str_contains($request->url(), '/v3/payments?')
+            && str_contains($request->url(), 'checkoutSession='.self::CHECKOUT_ID));
         Http::assertSent(fn ($request) => $request->method() === 'POST'
             && str_ends_with($request->url(), '/checkouts/'.self::CHECKOUT_ID.'/cancel'));
+    }
+
+    public function test_expired_checkout_already_paid_remotely_is_applied_without_new_charge(): void
+    {
+        $this->configure();
+        $this->fakeGateway(paymentsResponse: [
+            'hasMore' => false,
+            'data' => [[
+                'id' => 'pay_remote_paid_01',
+                'checkoutSession' => self::CHECKOUT_ID,
+                'status' => 'RECEIVED',
+                'value' => 200.00,
+            ]],
+        ]);
+        $customer = $this->customer();
+        [$product, $order, $oldPayment] = $this->createOrder($customer, quantity: 2);
+        $this->expire($oldPayment, flagReview: true);
+
+        $response = $this->post(route('store.order.payment-retry', $order->number));
+        $response->assertRedirect(route('store.order.payment-status', $order->number));
+        $response->assertSessionHas('payment_notice');
+
+        $this->assertDatabaseCount('payments', 1);
+        $old = $oldPayment->fresh();
+        $this->assertSame(PaymentStatus::APPROVED, $old->status);
+        $this->assertSame('pay_remote_paid_01', $old->provider_payment_id);
+        $this->assertFalse($old->needs_review);
+        $this->assertSame(PaymentStatus::APPROVED, $order->fresh()->payment_status);
+        $this->assertSame(3, $product->fresh()->stock);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/cancel'));
+    }
+
+    public function test_expired_checkout_with_inconclusive_remote_check_blocks_new_charge(): void
+    {
+        $this->configure();
+        $this->fakeGateway(paymentsResponse: ['error' => 'unavailable'], paymentsStatus: 503);
+        $customer = $this->customer();
+        [$product, $order, $oldPayment] = $this->createOrder($customer);
+        $this->expire($oldPayment, flagReview: true);
+
+        $response = $this->post(route('store.order.payment-retry', $order->number));
+        $response->assertRedirect(route('store.order.payment-status', $order->number));
+        $response->assertSessionHas('payment_notice');
+
+        $this->assertDatabaseCount('payments', 1);
+        $old = $oldPayment->fresh();
+        $this->assertSame(PaymentStatus::PENDING, $old->status);
+        $this->assertTrue($old->needs_review);
+        $this->assertSame(PaymentStatus::PENDING, $order->fresh()->payment_status);
+        $this->assertSame(5, $product->fresh()->stock);
+        $this->assertTrue(InventoryReservation::query()->sole()->payment_hold);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/cancel'));
     }
 
     public function test_failed_remote_cancellation_keeps_old_payment_for_review_and_creates_no_new_charge(): void
@@ -190,7 +248,7 @@ final class ResumeOrderPaymentTest extends TestCase
         $this->assertSame(PaymentStatus::PENDING, $order->fresh()->payment_status);
         $this->assertTrue(InventoryReservation::query()->sole()->payment_hold);
 
-        Http::assertSentCount(2);
+        Http::assertSentCount(3);
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/cancel'));
     }
 
