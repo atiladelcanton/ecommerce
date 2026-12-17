@@ -6,6 +6,7 @@
             <div class="overflow-x-auto"><table class="store-account-table"><thead><tr><th>Pedido</th><th>Data</th><th>Status</th><th>Pagamento</th><th>Itens</th><th>Total</th><th></th></tr></thead><tbody>
             @forelse($orders as $order)
                 @php($review = $order->preorder_review_payment_id !== null)
+                @php($paymentState = $paymentStates[$order->id] ?? null)
                 <tr>
                     <td class="font-semibold">{{ $order->number }}
                         @if(! $review && $order->status !== \App\Domain\Order\Enums\OrderStatus::CANCELLED)
@@ -16,7 +17,17 @@
                     <td>@if($review) Em análise @else <span class="store-order-status store-order-status--{{ $order->status->value }}">{{ $order->status->label() }}</span> @endif</td>
                     <td>@if($review) Em análise pela loja @else <span class="store-payment-status store-payment-status--{{ $order->payment_status->value }}">{{ $order->payment_status->label() }}</span> @endif</td>
                     <td>{{ $order->items_count }}</td><td class="font-semibold">{{ $order->formattedTotal() }}</td>
-                    <td><a class="store-text-link" href="{{ route('customer.order', $order->number) }}">Acompanhar</a></td>
+                    <td>
+                        <div class="store-payment-actions">
+                            <a class="store-text-link" href="{{ route('customer.order', $order->number) }}">Acompanhar</a>
+                            @if($paymentState?->canPay)
+                                <form method="POST" action="{{ route('store.order.payment-retry', $order->number) }}">
+                                    @csrf
+                                    <button class="store-button store-button-compact" type="submit">Pagar pedido</button>
+                                </form>
+                            @endif
+                        </div>
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="7" class="py-10 text-center text-store-muted">Você ainda não possui pedidos.</td></tr>

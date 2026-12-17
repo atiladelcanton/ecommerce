@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Actions\Customer\ChangeCustomerPasswordAction;
 use App\Actions\Customer\UpdateCustomerProfileAction;
+use App\Actions\Payment\DescribeOrderPaymentAction;
 use App\Domain\Order\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,20 +14,27 @@ use Illuminate\View\View;
 
 final class CustomerAccountController
 {
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request, DescribeOrderPaymentAction $describe): View
     {
         $customer = $request->user('customer');
-        $orders = $customer->orders()->withCount('items')->limit(5)->get();
+        $orders = $customer->orders()->with(['payments', 'latestShippingQuote'])->withCount('items')->limit(5)->get();
+        $paymentStates = $orders->mapWithKeys(fn (Order $order): array => [$order->id => $describe->execute($order)]);
 
-        return view('store.customer.dashboard', ['customer' => $customer, 'orders' => $orders, 'ordersCount' => $customer->orders()->count()]);
+        return view('store.customer.dashboard', [
+            'customer' => $customer,
+            'orders' => $orders,
+            'ordersCount' => $customer->orders()->count(),
+            'paymentStates' => $paymentStates,
+        ]);
     }
 
-    public function orders(Request $request): View
+    public function orders(Request $request, DescribeOrderPaymentAction $describe): View
     {
         $customer = $request->user('customer');
-        $orders = $customer->orders()->withCount('items')->paginate(10);
+        $orders = $customer->orders()->with(['payments', 'latestShippingQuote'])->withCount('items')->paginate(10);
+        $paymentStates = $orders->getCollection()->mapWithKeys(fn (Order $order): array => [$order->id => $describe->execute($order)]);
 
-        return view('store.customer.orders', compact('customer', 'orders'));
+        return view('store.customer.orders', compact('customer', 'orders', 'paymentStates'));
     }
 
     public function order(Request $request, string $number): View

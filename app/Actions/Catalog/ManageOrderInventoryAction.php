@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 final class ManageOrderInventoryAction
 {
+    public const PAYMENT_AVAILABILITY_MESSAGE = 'Não foi possível retomar o pagamento porque um ou mais produtos deste pedido não estão mais disponíveis.';
+
     public function __construct(private readonly InventoryAvailability $availability, private readonly PreorderAvailability $preorder) {}
 
     public function reserve(Order $order): void
@@ -180,6 +182,83 @@ final class ManageOrderInventoryAction
     public function expire(): int
     {
         return InventoryReservation::query()->whereNull('consumed_at')->whereNull('released_at')->where('payment_hold', false)->where('expires_at', '<=', now())->update(['released_at' => now()]);
+    }
+
+    public function paymentAvailabilityProblem(Order $order): ?string
+    {
+        $items = $order->items()->get();
+        if ($items->isEmpty()) {
+            return self::PAYMENT_AVAILABILITY_MESSAGE;
+        }
+        $products = Product::query()->whereIn('id', $items->pluck('product_id')->filter())->get()->keyBy('id');
+        $variants = ProductVariant::query()->whereIn('id', $items->pluck('product_variant_id')->filter())->get()->keyBy('id');
+        $ownItemIds = $items->pluck('id')->all();
+        $preorderOwn = $items
+            ->filter(fn ($item) => $item->availability_snapshot === ProductAvailability::PREORDER->value)
+            ->groupBy('product_id')
+            ->map(fn ($group) => (int) $group->sum('quantity'));
+        $checkedPreorder = [];
+
+        foreach ($items as $item) {
+            $product = $products->get($item->product_id);
+            $variant = $variants->get($item->product_variant_id);
+
+            if ($item->availability_snapshot === ProductAvailability::PREORDER->value) {
+                if (! $product || ! $product->is_active || $product->availability !== ProductAvailability::PREORDER
+                    || ! $this->preorder->configured($product) || $product->preorder_dispatch_on->lt(today())
+                    || $product->preorder_starts_at?->isFuture() || $product->preorder_ends_at?->lte(now())
+                    || $item->preorder_dispatch_on === null
+                    || $product->preorder_dispatch_on->toDateString() !== $item->preorder_dispatch_on->toDateString()
+                    || ($item->variant_value !== null && (! $variant?->is_active || $variant->characteristics() != $item->variant_attributes_snapshot))) {
+                    return self::PAYMENT_AVAILABILITY_MESSAGE;
+                }
+                if (! isset($checkedPreorder[$product->id])) {
+                    $checkedPreorder[$product->id] = true;
+                    if (! $product->preorder_unlimited) {
+                        $committedOther = (int) InventoryReservation::query()
+                            ->where('product_id', $product->id)
+                            ->where('pool_type', PreorderAvailability::POOL)
+                            ->whereNull('released_at')
+                            ->when($ownItemIds !== [], fn ($query) => $query->whereNotIn('order_item_id', $ownItemIds))
+                            ->where(fn ($query) => $query->whereNotNull('consumed_at')->orWhere('payment_hold', true)->orWhere('expires_at', '>', now()))
+                            ->sum('quantity');
+                        if ($preorderOwn[$product->id] > (int) $product->preorder_limit - $committedOther) {
+                            return self::PAYMENT_AVAILABILITY_MESSAGE;
+                        }
+                    }
+                }
+
+                continue;
+            }
+
+            if (! $product || ! $product->is_active || $product->availability === ProductAvailability::PREORDER
+                || ! $product->availability->isPurchasable()
+                || ($item->variant_value !== null && (! $variant || ! $variant->is_active || $variant->characteristics() != $item->variant_attributes_snapshot))
+                || ($item->product_variant_id === null && $product->variants()->where('is_active', true)->exists())) {
+                return self::PAYMENT_AVAILABILITY_MESSAGE;
+            }
+            if ($item->product_variant_id !== null && (! $variant || ! $variant->is_active)) {
+                return self::PAYMENT_AVAILABILITY_MESSAGE;
+            }
+            $pool = $this->availability->pool($product, $variant);
+            if ($pool === null) {
+                continue;
+            }
+            $reservedOther = (int) InventoryReservation::query()
+                ->where('product_id', $product->id)
+                ->where('pool_type', $pool instanceof ProductVariant ? 'variant' : 'product')
+                ->when($pool instanceof ProductVariant, fn ($query) => $query->where('product_variant_id', $pool->id))
+                ->whereNull('consumed_at')
+                ->whereNull('released_at')
+                ->when($ownItemIds !== [], fn ($query) => $query->whereNotIn('order_item_id', $ownItemIds))
+                ->where(fn ($query) => $query->where('expires_at', '>', now())->orWhere('payment_hold', true))
+                ->sum('quantity');
+            if ($item->quantity > max(0, (int) $pool->stock - $reservedOther)) {
+                return self::PAYMENT_AVAILABILITY_MESSAGE;
+            }
+        }
+
+        return null;
     }
 
     private function reservations(Order $order): Collection

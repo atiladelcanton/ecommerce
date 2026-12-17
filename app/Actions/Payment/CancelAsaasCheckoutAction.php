@@ -42,7 +42,7 @@ final class CancelAsaasCheckoutAction
         }
         $payment->update([
             'needs_review' => true,
-            'review_reason' => 'Cancelamento solicitado ao Asaas; aguarde o webhook de confirmação. Reserva mantida.',
+            'review_reason' => Payment::CANCEL_REQUESTED_REVIEW_REASON,
         ]);
     }
 }

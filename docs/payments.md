@@ -24,6 +24,8 @@ DEV-06 grava preparação antes da cobrança. Na DEV-05, pagamento tardio tenta 
 5. `ProcessAsaasCheckoutEventAction` verifica `checkout.id`, ambiente, `externalReference` quando presente, `items` e total exato em centavos; `CHECKOUT_PAID` aprova pagamento e consome a reserva uma só vez. Eventos duplicados ou atrasados não repetem a baixa nem regridem aprovado.
 6. `CHECKOUT_EXPIRED` / `CHECKOUT_CANCELED` libera a reserva apenas quando autenticamente confirmado. Prazo local decorrido **não** libera estoque. O scheduler assinala a necessidade de revisão de cobranças sem evento terminal.
 7. Operador pode solicitar cancelamento remoto da sessão com `CancelAsaasCheckoutAction`, sem liberar estoque até o webhook. Reembolsos e chargebacks são etapas ainda não integradas.
+8. A área do cliente reutiliza a mesma sessão pendente enquanto a URL Asaas for válida. `DescribeOrderPaymentAction` centraliza a elegibilidade e `ResumeOrderPaymentAction` usa lock `payment-resume:{order_id}` para impedir cliques simultâneos. Cobrança vencida localmente só é substituída depois de `POST /checkouts/{id}/cancel` retornar 2xx; nesse caso o pagamento antigo vira `cancelled`, libera estoque/cupom e `PayOrderAction` cria a nova tentativa com o preço histórico. Falha ou resultado incerto no cancelamento mantém a cobrança antiga, marca `needs_review` e **não** cria nova cobrança.
+9. Revisão local recuperável é somente o timeout do scheduler (`Payment::ASYNC_TIMEOUT_REVIEW_REASON`) em pagamento pendente com `external_id` remoto e `expires_at` vencido. Evento terminal `CHECKOUT_CANCELED`/`CHECKOUT_EXPIRED` limpa essa marca; outras revisões bloqueiam a retomada até atendimento da loja.
 
 ## Testes
 

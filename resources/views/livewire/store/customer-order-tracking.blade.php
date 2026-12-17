@@ -15,14 +15,6 @@
                 && $order->status === \App\Domain\Order\Enums\OrderStatus::RECEIVED
                 && $order->payment_status !== \App\Domain\Payment\Enums\PaymentStatus::APPROVED)
                 <p class="mt-3 text-sm">Você aceitou o frete. Falta confirmar o pagamento pelo provedor.</p>
-                @php($payment = $order->payments->sortByDesc('id')->first())
-                @if($payment?->gateway === 'asaas' && \App\Infrastructure\Payments\AsaasGateway::isCheckoutUrl($payment->checkout_url, $payment->environment))
-                    <a class="store-button mt-4" href="{{ $payment->checkout_url }}" rel="noopener noreferrer">Continuar pagamento no Asaas</a>
-                @elseif(! $payment || in_array($payment->status, [\App\Domain\Payment\Enums\PaymentStatus::FAILED, \App\Domain\Payment\Enums\PaymentStatus::CANCELLED], true))
-                    <form class="mt-4" method="POST" action="{{ route('store.order.payment-retry', $order->number) }}">@csrf <button class="store-button" type="submit">Iniciar pagamento</button></form>
-                @else
-                    <p class="mt-2 text-sm text-store-muted">Aguardando confirmação ou revisão financeira. Entre em contato com a loja se necessário.</p>
-                @endif
             @elseif($order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::QUOTED && $order->latestShippingQuote?->expires_at?->isPast())
                 <p class="mt-3 text-sm text-store-red">Esta cotação venceu. Solicite uma nova proposta à loja.</p>
             @endif
@@ -115,6 +107,8 @@
 
         @unless($review)
         <aside class="grid gap-6">
+            <x-store.payment-card :order="$order" :state="$paymentState" />
+
             <section class="store-account-card">
                 <h2 class="font-semibold">Entrega</h2>
                 <p class="mt-3 text-sm font-medium">{{ $order->shipping_name }}</p>
@@ -167,14 +161,6 @@
                         {{ $order->address->neighborhood }}<br>
                         {{ $order->address->city }} / {{ $order->address->state }} — CEP {{ \App\Support\BrazilianData::postalCode($order->address->postal_code) }}
                     </address>
-                @endif
-            </section>
-
-            <section class="store-account-card">
-                <h2 class="font-semibold">Pagamento</h2>
-                <p class="mt-3"><span class="store-payment-status store-payment-status--{{ $order->payment_status->value }}">{{ $order->payment_status->label() }}</span></p>
-                @if($order->payments->last()?->is_demo)
-                    <p class="mt-3 text-xs leading-5 text-store-muted">Pagamento simulado no ambiente de demonstração.</p>
                 @endif
             </section>
 

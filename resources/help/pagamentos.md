@@ -40,6 +40,15 @@ O sistema registra uma tentativa de pagamento e reutiliza a mesma tentativa enqu
 
 Para ambiente local/Sandbox, configure uma URL HTTPS de teste acessível externamente. O webhook e o retorno do Asaas não funcionam plenamente em `http://localhost` sem túnel HTTPS.
 
+## Cliente retomando o pagamento
+
+Na área **Minha conta**, em **Meus pedidos** e no acompanhamento, o cliente pode clicar **Pagar pedido** quando o pedido estiver aberto e sem bloqueio de frete ou revisão financeira.
+
+- Se a cobrança ainda estiver válida, o sistema reaproveita o mesmo checkout do Asaas, sem criar outra cobrança.
+- Se a cobrança anterior venceu, o sistema tenta cancelá-la no Asaas e só depois gera uma nova cobrança para o mesmo pedido, mantendo o valor registrado na compra.
+- Se o cancelamento da cobrança antiga não for confirmado, o sistema **não** cria outra cobrança e sinaliza o pagamento para revisão. Confira a cobrança no painel Asaas antes de orientar o cliente.
+- Pedido em análise de pré-venda, aguardando cotação de frete ou com outra revisão financeira não mostra o botão de pagar.
+
 ## Como verificar o pagamento de um pedido
 
 1. Abra **[Pedidos](/admin/orders)** e encontre a compra.

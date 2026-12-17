@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Store;
 
+use App\Actions\Payment\DescribeOrderPaymentAction;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 use App\Domain\Shipping\OrderShipping;
@@ -30,6 +31,7 @@ final class CustomerOrderTracking extends Component
         return view('livewire.store.customer-order-tracking', [
             'order' => $order,
             'steps' => $this->steps($order->status),
+            'paymentState' => app(DescribeOrderPaymentAction::class)->execute($order),
         ]);
     }
 

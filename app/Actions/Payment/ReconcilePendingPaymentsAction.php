@@ -26,7 +26,7 @@ final class ReconcilePendingPaymentsAction
                         }
                         if (! str_starts_with($payment->external_id, 'initiating-') && $payment->expires_at?->addMinutes(20)->isPast() && ! $payment->needs_review) {
                             // The local timer is NOT proof of financial expiration.
-                            $payment->update(['needs_review' => true, 'review_reason' => 'Checkout passou do prazo esperado sem webhook: verificar no Asaas. Reserva mantida.']);
+                            $payment->update(['needs_review' => true, 'review_reason' => Payment::ASYNC_TIMEOUT_REVIEW_REASON]);
                         }
                         $payment->update(['last_checked_at' => now()]);
                     } elseif (! str_starts_with($payment->external_id, 'ORD')) {
@@ -42,6 +42,7 @@ final class ReconcilePendingPaymentsAction
                     Log::warning('Falha ao conciliar pagamento remoto.', ['payment_id' => $payment->id, 'exception' => $exception::class]);
                 }
             });
+
         return $count;
     }
 }

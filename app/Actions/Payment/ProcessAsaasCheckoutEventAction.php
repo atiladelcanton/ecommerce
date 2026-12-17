@@ -137,9 +137,9 @@ final class ProcessAsaasCheckoutEventAction
                     if ($expectedStatus === 'CANCELED') {
                         RecordOrderAnalytics::afterCommit(static fn () => app(RecordOrderAnalytics::class)->paymentFailed($locked));
                     }
-                    if ($order->hasPreorder() && in_array($locked->review_reason, [
-                        'Cancelamento solicitado ao Asaas; aguarde o webhook de confirmação. Reserva mantida.',
-                        'Checkout passou do prazo esperado sem webhook: verificar no Asaas. Reserva mantida.',
+                    if (in_array($locked->review_reason, [
+                        Payment::CANCEL_REQUESTED_REVIEW_REASON,
+                        Payment::ASYNC_TIMEOUT_REVIEW_REASON,
                     ], true)) {
                         $locked->update(['needs_review' => false, 'review_reason' => null]);
                     }

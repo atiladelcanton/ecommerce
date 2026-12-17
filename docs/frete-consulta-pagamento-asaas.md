@@ -18,6 +18,7 @@
 - Não cancelar pedido com cobrança remota pendente; encerrar primeiro no Asaas.
 - Não liberar `payment_hold` por vencimento local; apenas com evento terminal autorizado.
 - Não repetir `POST /checkouts` depois de timeout/5xx/resposta incerta; investigar manualmente.
+- Retomada pelo cliente reutiliza a sessão pendente válida. Para checkout vencido, cancelar primeiro no Asaas e só criar nova cobrança após 2xx; cancelamento incerto vira revisão e não gera segunda cobrança.
 - Retorno de pagamento exige HMAC por pedido e acesso do comprador a tela de acompanhamento exige sessão privada ou conta autenticada.
 
 ## Envio de cotação

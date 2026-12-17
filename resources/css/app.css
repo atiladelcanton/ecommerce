@@ -563,3 +563,21 @@ html:has(.product-gallery-lightbox[open]) { overflow: hidden; }
 @media (min-width: 900px) {
     .store-cookie-consent-card { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); align-items: center; }
 }
+
+/* Customer payment resume and payment card. */
+.store-button-compact { min-height: 36px; padding: .5rem .85rem; font-size: .8125rem; }
+.store-payment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+.store-payment-card { display: grid; gap: .9rem; }
+.store-payment-card--plain { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.store-payment-card--embedded { background: var(--color-store-soft); }
+.store-payment-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.store-payment-card-details { display: grid; gap: .5rem; font-size: .875rem; }
+.store-payment-card-details > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.store-payment-card-details dt { color: var(--color-store-muted); }
+.store-payment-card-message { padding: .85rem 1rem; border: 1px solid var(--color-store-border); border-radius: 10px; background: var(--color-store-soft); color: var(--color-store-muted); font-size: .8125rem; line-height: 1.55; }
+.store-payment-card-message--success { border-color: #bbf7d0; background: #f0fdf4; color: var(--color-store-green); }
+.store-payment-card-message--error { border-color: #fecaca; background: #fef2f2; color: var(--color-store-red-dark); }
+.store-payment-card-message--warning { border-color: #fde68a; background: #fffbeb; color: var(--color-store-amber); }
+.store-payment-card--embedded .store-payment-card-message--info { background: white; }
+.store-payment-card-action .store-button { width: 100%; }
+.store-payment-provider { color: var(--color-store-muted); font-size: .75rem; line-height: 1.5; }

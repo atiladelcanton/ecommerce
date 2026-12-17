@@ -78,37 +78,31 @@
                     <p class="mt-4 text-sm font-semibold">{{ $order->shipping_name }}</p>
                      @unless($review)<p class="mt-1 text-xs leading-5 text-store-muted">{{ $order->shipping_description }}</p>@endunless
                 </section>
-                <section class="rounded-xl border border-store-border bg-store-soft p-5 sm:p-6" aria-labelledby="confirmation-payment-heading">
-                    <h2 id="confirmation-payment-heading" class="mb-3 font-semibold">Pagamento</h2>
-                     @if($review)
-                         <x-store.preorder-payment-review />
-                     @elseif($order->payment_status === \App\Domain\Payment\Enums\PaymentStatus::APPROVED)
-                         <p class="text-sm text-store-green">Pagamento aprovado. @unless($order->hasPreorder()) Sua compra seguirá para preparação. @endunless</p>
-                    @elseif($order->status === \App\Domain\Order\Enums\OrderStatus::CANCELLED)
-                        <p class="text-sm text-store-muted">Este pedido foi cancelado. Entre em contato com a loja caso tenha dúvidas sobre o pagamento.</p>
-                    @elseif($order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::AWAITING_QUOTE)
+                @if($review)
+                    <section class="rounded-xl border border-store-border bg-store-soft p-5 sm:p-6" aria-labelledby="confirmation-payment-heading">
+                        <h2 id="confirmation-payment-heading" class="mb-3 font-semibold">Pagamento</h2>
+                        <x-store.preorder-payment-review />
+                    </section>
+                @elseif($order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::AWAITING_QUOTE)
+                    <section class="rounded-xl border border-store-border bg-store-soft p-5 sm:p-6" aria-labelledby="confirmation-payment-heading">
+                        <h2 id="confirmation-payment-heading" class="mb-3 font-semibold">Pagamento</h2>
                         <p class="text-sm text-store-muted">Aguardando cotação do frete. Nenhum pagamento foi realizado.</p>
-                         <p class="mt-3 text-sm">{{ $order->hasPreorder() ? 'A reserva inicial dura até 24 horas. A disponibilidade será conferida novamente antes do pagamento.' : 'Os itens com estoque controlado ficam reservados inicialmente por 24 horas.' }} A loja informará o valor do frete; depois você poderá aceitar a proposta e pagar.</p>
-                    @elseif($order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::QUOTED)
+                        <p class="mt-3 text-sm">{{ $order->hasPreorder() ? 'A reserva inicial dura até 24 horas. A disponibilidade será conferida novamente antes do pagamento.' : 'Os itens com estoque controlado ficam reservados inicialmente por 24 horas.' }} A loja informará o valor do frete; depois você poderá aceitar a proposta e pagar.</p>
+                    </section>
+                @elseif($order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::QUOTED)
+                    <section class="rounded-xl border border-store-border bg-store-soft p-5 sm:p-6" aria-labelledby="confirmation-payment-heading">
+                        <h2 id="confirmation-payment-heading" class="mb-3 font-semibold">Pagamento</h2>
                         <p class="text-sm text-store-muted">Frete cotado. Revise o prazo e o valor, aceite a proposta e prossiga para o pagamento.</p>
                         @if($order->latestShippingQuote && $order->latestShippingQuote->expires_at->isFuture() && ! $order->latestShippingQuote->superseded_at)
                             <a class="store-button mt-4 inline-flex" href="{{ app(\App\Actions\Shipping\GetOrderShippingQuoteLinkAction::class)->execute($order->latestShippingQuote) }}">Revisar cotação e pagar</a>
                         @else
                             <p class="mt-3 text-sm text-store-red">A cotação venceu. Solicite uma nova proposta à loja.</p>
                         @endif
-                    @else
-                        <p class="text-sm text-store-muted">O valor final foi definido. O pedido ainda não está pago.</p>
-                        @php($latestPayment = $order->payments->sortByDesc('id')->first())
-                        @if($latestPayment?->gateway === 'asaas' && \App\Infrastructure\Payments\AsaasGateway::isCheckoutUrl($latestPayment->checkout_url, $latestPayment->environment))
-                            <a class="store-button mt-4 inline-flex" href="{{ $latestPayment->checkout_url }}" rel="noopener noreferrer">Ir para pagamento no Asaas</a>
-                        @elseif(! $latestPayment || in_array($latestPayment->status, [\App\Domain\Payment\Enums\PaymentStatus::FAILED, \App\Domain\Payment\Enums\PaymentStatus::CANCELLED], true))
-                            <form class="mt-4" method="POST" action="{{ route('store.order.payment-retry', $order->number) }}">@csrf <button class="store-button" type="submit">Tentar pagamento</button></form>
-                        @else
-                            <p class="mt-3 text-sm">Sua cobrança está em preparação ou análise. Verifique a situação antes de tentar novamente.</p>
-                        @endif
-                        <a class="store-text-link mt-3 inline-block" href="{{ route('store.order.payment-status', $order->number) }}">Acompanhar pagamento</a>
-                    @endif
-                </section>
+                    </section>
+                @else
+                    <x-store.payment-card :order="$order" :state="$state" class="store-payment-card--embedded" />
+                    <a class="store-text-link mt-3 inline-block" href="{{ route('store.order.payment-status', $order->number) }}">Acompanhar pagamento</a>
+                @endif
             </div>
         </div>
          @if(! $review && $order->shipping_pricing_status === \App\Domain\Shipping\Enums\ShippingPricingStatus::AWAITING_QUOTE)
