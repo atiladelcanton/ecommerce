@@ -8,4 +8,4 @@ Para descobrir de quais cidades vêm as visitas, mantenha o período amplo e con
 
 ## Por que a cidade é desconhecida?
 
-Dependemos de Cloudflare autorizado e de uma origem reconhecida pelo servidor. VPNs e redes intermediárias também podem reduzir a precisão. A localização não é endereço de entrega nem GPS; não há mapa, rua ou IP no relatório. Se o ranking estiver vazio, confira cobertura e [Diagnóstico](?topico=analytics-diagnostico). Dados novos aparecem após consolidação, normalmente em até um ciclo de 15 minutos.
+Dependemos de Cloudflare autorizado no servidor e selecionado nas Configurações, além de uma origem reconhecida pelo servidor. VPNs e redes intermediárias também podem reduzir a precisão. A localização não é endereço de entrega nem GPS; não há mapa, rua ou IP no relatório. Se o ranking estiver vazio, confira cobertura e [Diagnóstico](?topico=analytics-diagnostico): a seção de geolocalização mostra se os cabeçalhos chegaram, se a origem foi confiável e se a sessão foi gravada com país, estado e cidade. Dados novos aparecem após consolidação, normalmente em até um ciclo de 15 minutos.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
+use App\Actions\Analytics\AnalyticsGeolocationDiagnostic;
 use App\Domain\Access\AdminPermissions;
 use App\Domain\Access\Models\AdminGroup;
 use App\Filament\Pages\Analytics\Acquisition;
@@ -51,6 +52,43 @@ final class AnalyticsPagesTest extends TestCase
         ] as $page) {
             $this->get($page::getUrl())->assertOk();
         }
+    }
+
+    public function test_diagnostics_page_shows_sanitized_geolocation_check(): void
+    {
+        $this->actingAs(User::factory()->create());
+        AnalyticsGeolocationDiagnostic::recordResolution([
+            'checked_at' => '2026-12-17T12:00:00+00:00',
+            'server_provider' => 'cloudflare',
+            'admin_provider' => 'cloudflare',
+            'effective_provider' => 'cloudflare',
+            'direct_peer_enabled' => true,
+            'shared_secret_configured' => false,
+            'shared_secret_header_present' => false,
+            'shared_secret_valid' => false,
+            'peer_present' => true,
+            'peer_is_cloudflare' => true,
+            'peer_is_trusted_proxy' => false,
+            'trusted' => true,
+            'trust_reason' => 'cloudflare_peer',
+            'headers_present' => ['CF-IPCountry' => true, 'CF-Region' => true, 'CF-Region-Code' => true, 'CF-IPCity' => true],
+            'fields' => [
+                'country_code' => ['present' => true, 'valid' => true, 'value' => 'BR'],
+                'region_code' => ['present' => true, 'valid' => true, 'value' => 'SP'],
+                'region_name' => ['present' => true, 'valid' => true, 'value' => 'São Paulo'],
+                'city' => ['present' => true, 'valid' => true, 'value' => 'Campinas'],
+            ],
+            'outcome' => 'resolved',
+        ]);
+        AnalyticsGeolocationDiagnostic::recordPersistence([
+            'country_code' => 'BR', 'region_code' => 'SP', 'region_name' => 'São Paulo', 'city' => 'Campinas',
+        ], 'session_created');
+
+        $this->get(Diagnostics::getUrl())->assertOk()
+            ->assertSee('Geolocalização — última verificação')
+            ->assertSee('Localização resolvida')
+            ->assertSee('Campinas')
+            ->assertDontSee('198.51.100.30');
     }
 
     public function test_realtime_hides_consolidated_period_filters(): void

@@ -34,6 +34,17 @@ final class BuildAnalyticsDiagnostics
             'technical_enabled' => $technical,
             'effective_enabled' => $effective,
             'geolocation_provider' => AnalyticsSettings::geolocationProvider(),
+            'geolocation' => [
+                'server_provider' => AnalyticsSettings::configuredGeolocationProvider(),
+                'admin_provider' => AnalyticsSettings::adminGeolocationProvider(),
+                'effective_provider' => AnalyticsSettings::geolocationProvider(),
+                'direct_peer_enabled' => (bool) config('analytics.cloudflare_direct_peer', true),
+                'shared_secret_configured' => is_string(config('analytics.cloudflare_secret'))
+                    && config('analytics.cloudflare_secret') !== '',
+                'trusted_proxies_configured' => $this->trustedProxiesConfigured(),
+                'last_resolution' => AnalyticsGeolocationDiagnostic::lastResolution(),
+                'last_persistence' => AnalyticsGeolocationDiagnostic::lastPersistence(),
+            ],
             'retention_days' => AnalyticsMaintenance::retentionDays(),
             'consolidated_months' => AnalyticsMaintenance::consolidatedRetentionMonths(),
             'warnings' => $warnings,
@@ -68,6 +79,9 @@ final class BuildAnalyticsDiagnostics
             }
             if ($data['geolocation_provider'] === 'none') {
                 $warnings[] = 'Geolocalização desativada; localização ficará limitada a dados ausentes.';
+            }
+            foreach ($this->geolocationWarnings($data['geolocation']) as $warning) {
+                $warnings[] = $warning;
             }
             $data['warnings'] = array_values(array_unique($warnings));
         } catch (Throwable) {
@@ -168,5 +182,49 @@ final class BuildAnalyticsDiagnostics
         }
 
         return CarbonImmutable::parse($value, 'UTC')->timezone($timezone)->format('d/m/Y H:i');
+    }
+
+    private function trustedProxiesConfigured(): bool
+    {
+        $proxies = config('trustedproxy.proxies');
+
+        return (is_string($proxies) && trim($proxies) !== '') || (is_array($proxies) && $proxies !== []);
+    }
+
+    /** @param array<string, mixed> $geolocation
+     * @return list<string>
+     */
+    private function geolocationWarnings(array $geolocation): array
+    {
+        $warnings = [];
+        if (($geolocation['server_provider'] ?? 'none') !== 'cloudflare') {
+            $warnings[] = 'Geolocalização não autorizada no servidor: ANALYTICS_GEOLOCATION_PROVIDER precisa ser cloudflare (e o cache de configuração precisa estar atualizado).';
+        } elseif (($geolocation['admin_provider'] ?? 'none') !== 'cloudflare') {
+            $warnings[] = 'Cloudflare está autorizado no servidor, mas a geolocalização está desativada nas configurações administrativas. Selecione Cloudflare em Analytics → Configurações e salve.';
+        }
+
+        $last = $geolocation['last_resolution'] ?? null;
+        if (! is_array($last)) {
+            return $warnings;
+        }
+        $headers = is_array($last['headers_present'] ?? null) ? $last['headers_present'] : [];
+        if (! in_array(true, array_map(static fn (mixed $value): bool => $value === true, $headers), true)) {
+            $warnings[] = 'Os cabeçalhos geográficos do Cloudflare não chegaram à última coleta recebida pelo Laravel.';
+        }
+        $outcome = $last['outcome'] ?? null;
+        if ($outcome === 'untrusted_origin') {
+            $warnings[] = 'Os cabeçalhos chegaram, mas a origem da requisição não foi considerada confiável. Verifique o peer direto Cloudflare ou o segredo X-Analytics-Origin.';
+        } elseif ($outcome === 'invalid_or_missing_country') {
+            $warnings[] = 'Os cabeçalhos chegaram, mas o país estava ausente ou foi descartado pela validação.';
+        } elseif ($outcome === 'missing_headers') {
+            $warnings[] = 'Nenhum dos quatro cabeçalhos geográficos do Cloudflare chegou à última coleta.';
+        }
+        if (in_array($outcome, ['resolved'], true)
+            && is_array($geolocation['last_persistence'] ?? null)
+            && ($geolocation['last_persistence']['written'] ?? false) === false) {
+            $warnings[] = 'A última verificação resolveu localização, mas a última sessão gravada ficou sem localização.';
+        }
+
+        return $warnings;
     }
 }

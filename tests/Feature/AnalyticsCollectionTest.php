@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Actions\Analytics\AnalyticsGeolocationDiagnostic;
 use App\Actions\Analytics\AnalyticsIdentity;
+use App\Actions\Analytics\BuildAnalyticsDiagnostics;
 use App\Actions\Analytics\BuildAnalyticsReport;
 use App\Domain\Analytics\ValueObjects\AnalyticsFilters;
 use App\Domain\Analytics\ValueObjects\AnalyticsPeriod;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Settings\Models\StoreSetting;
 use App\Filament\Pages\Analytics\Searches;
 use App\Livewire\Store\ProductList;
 use App\Livewire\Store\SearchAutocomplete;
@@ -335,6 +338,161 @@ final class AnalyticsCollectionTest extends TestCase
         $this->actingAs(User::factory()->create())->get(Searches::getUrl(panel: 'admin'))
             ->assertOk()->assertSee('tinta-azul')->assertSee('75,0%')->assertSee('Buscas sem termo exibido')
             ->assertDontSee('cliente@example.test')->assertDontSee('verniz inexistente');
+    }
+
+    public function test_geolocation_diagnostic_records_sanitized_resolution_and_persistence(): void
+    {
+        AnalyticsGeolocationDiagnostic::forget();
+        config([
+            'analytics.geolocation_provider' => 'cloudflare',
+            'analytics.cloudflare_direct_peer' => true,
+            'analytics.cloudflare_secret' => 'shared-origin-secret',
+        ]);
+        $headers = [
+            'CF-IPCountry' => 'br',
+            'CF-Region-Code' => 'SP',
+            'CF-Region' => 'São Paulo',
+            'CF-IPCity' => 'Campinas',
+            'CF-Connecting-IP' => '198.51.100.25',
+            'User-Agent' => 'Mozilla/5.0',
+        ];
+
+        $uuid = (string) Str::uuid();
+        $this->withTracking($uuid)
+            ->withServerVariables(['REMOTE_ADDR' => '173.245.48.10'])
+            ->withHeaders($headers)
+            ->postJson(route('store.analytics.collect'), $this->payload([$this->event()]))
+            ->assertNoContent();
+
+        $last = AnalyticsGeolocationDiagnostic::lastResolution();
+        $this->assertIsArray($last);
+        $this->assertSame('resolved', $last['outcome']);
+        $this->assertTrue($last['trusted']);
+        $this->assertSame('cloudflare_peer', $last['trust_reason']);
+        $this->assertSame(
+            ['CF-IPCountry' => true, 'CF-Region' => true, 'CF-Region-Code' => true, 'CF-IPCity' => true],
+            $last['headers_present'],
+        );
+        $this->assertSame('BR', $last['fields']['country_code']['value']);
+        $this->assertSame('SP', $last['fields']['region_code']['value']);
+        $this->assertSame('São Paulo', $last['fields']['region_name']['value']);
+        $this->assertSame('Campinas', $last['fields']['city']['value']);
+
+        $persistence = AnalyticsGeolocationDiagnostic::lastPersistence();
+        $this->assertIsArray($persistence);
+        $this->assertSame('session_created', $persistence['source']);
+        $this->assertTrue($persistence['written']);
+        $this->assertSame('BR', $persistence['country_code']);
+        $this->assertSame('SP', $persistence['region_code']);
+        $this->assertSame('São Paulo', $persistence['region_name']);
+        $this->assertSame('Campinas', $persistence['city']);
+
+        $serialized = json_encode([$last, $persistence], JSON_THROW_ON_ERROR);
+        foreach (['173.245.48.10', '198.51.100.25', 'shared-origin-secret'] as $secretValue) {
+            $this->assertStringNotContainsString($secretValue, $serialized);
+        }
+    }
+
+    public function test_geolocation_diagnostic_shows_disabled_untrusted_and_validated_discards(): void
+    {
+        AnalyticsGeolocationDiagnostic::forget();
+        config(['analytics.geolocation_provider' => 'none']);
+        $headers = [
+            'CF-IPCountry' => 'br',
+            'CF-Region-Code' => 'SP',
+            'CF-Region' => 'São Paulo',
+            'CF-IPCity' => 'Campinas',
+            'User-Agent' => 'Mozilla/5.0',
+        ];
+
+        $disabledUuid = (string) Str::uuid();
+        $this->withTracking($disabledUuid)
+            ->withServerVariables(['REMOTE_ADDR' => '173.245.48.10'])
+            ->withHeaders($headers)
+            ->postJson(route('store.analytics.collect'), $this->payload([$this->event()]))
+            ->assertNoContent();
+        $disabledSession = DB::table('analytics_sessions')->where('visitor_id', DB::table('analytics_visitors')->where('visitor_uuid', $disabledUuid)->value('id'))->sole();
+        $this->assertNull($disabledSession->country_code);
+
+        $disabled = AnalyticsGeolocationDiagnostic::lastResolution();
+        $this->assertSame('disabled_server', $disabled['outcome']);
+        $this->assertTrue($disabled['headers_present']['CF-IPCountry']);
+        $this->assertSame('BR', $disabled['fields']['country_code']['value']);
+        $this->assertFalse(AnalyticsGeolocationDiagnostic::lastPersistence()['written']);
+
+        config([
+            'analytics.geolocation_provider' => 'cloudflare',
+            'analytics.cloudflare_direct_peer' => false,
+            'analytics.cloudflare_secret' => null,
+        ]);
+        $untrustedUuid = (string) Str::uuid();
+        $this->withTracking($untrustedUuid)
+            ->withServerVariables(['REMOTE_ADDR' => '198.51.100.30'])
+            ->withHeaders($headers)
+            ->postJson(route('store.analytics.collect'), $this->payload([$this->event()]))
+            ->assertNoContent();
+        $untrustedSession = DB::table('analytics_sessions')->where('visitor_id', DB::table('analytics_visitors')->where('visitor_uuid', $untrustedUuid)->value('id'))->sole();
+        $this->assertNull($untrustedSession->country_code);
+
+        $untrusted = AnalyticsGeolocationDiagnostic::lastResolution();
+        $this->assertSame('untrusted_origin', $untrusted['outcome']);
+        $this->assertFalse($untrusted['trusted']);
+        $this->assertSame('untrusted', $untrusted['trust_reason']);
+        $this->assertTrue($untrusted['headers_present']['CF-IPCity']);
+        $this->assertStringNotContainsString('198.51.100.30', json_encode($untrusted, JSON_THROW_ON_ERROR));
+
+        config(['analytics.cloudflare_direct_peer' => true]);
+        $invalidUuid = (string) Str::uuid();
+        $this->withTracking($invalidUuid)
+            ->withServerVariables(['REMOTE_ADDR' => '173.245.48.10'])
+            ->withHeaders(array_replace($headers, ['CF-IPCity' => str_repeat('x', 81)]))
+            ->postJson(route('store.analytics.collect'), $this->payload([$this->event()]))
+            ->assertNoContent();
+        $invalidSession = DB::table('analytics_sessions')->where('visitor_id', DB::table('analytics_visitors')->where('visitor_uuid', $invalidUuid)->value('id'))->sole();
+        $this->assertSame('BR', $invalidSession->country_code);
+        $this->assertNull($invalidSession->city);
+
+        $invalid = AnalyticsGeolocationDiagnostic::lastResolution();
+        $this->assertSame('resolved', $invalid['outcome']);
+        $this->assertTrue($invalid['fields']['city']['present']);
+        $this->assertFalse($invalid['fields']['city']['valid']);
+        $this->assertNull($invalid['fields']['city']['value']);
+        $this->assertTrue(AnalyticsGeolocationDiagnostic::lastPersistence()['written']);
+        $this->assertNull(AnalyticsGeolocationDiagnostic::lastPersistence()['city']);
+    }
+
+    public function test_analytics_diagnostics_explain_server_and_admin_geolocation_state(): void
+    {
+        AnalyticsGeolocationDiagnostic::forget();
+        config([
+            'analytics.enabled' => true,
+            'analytics.geolocation_provider' => 'cloudflare',
+            'analytics.cloudflare_direct_peer' => false,
+        ]);
+        StoreSetting::query()->firstOrCreate(['id' => StoreSetting::MAIN_ID], ['store_name' => 'Loja']);
+        DB::table('store_settings')->where('id', StoreSetting::MAIN_ID)->update([
+            'analytics_enabled' => true,
+            'analytics_options' => json_encode(['geolocation_provider' => 'none'], JSON_THROW_ON_ERROR),
+        ]);
+
+        $uuid = (string) Str::uuid();
+        $this->withTracking($uuid)
+            ->withServerVariables(['REMOTE_ADDR' => '198.51.100.30'])
+            ->withHeaders(['CF-IPCountry' => 'BR', 'User-Agent' => 'Mozilla/5.0'])
+            ->postJson(route('store.analytics.collect'), $this->payload([$this->event()]))
+            ->assertNoContent();
+
+        $diagnostics = app(BuildAnalyticsDiagnostics::class)->execute();
+        $this->assertSame('cloudflare', $diagnostics['geolocation']['server_provider']);
+        $this->assertSame('none', $diagnostics['geolocation']['admin_provider']);
+        $this->assertSame('none', $diagnostics['geolocation']['effective_provider']);
+        $this->assertSame('disabled_admin', $diagnostics['geolocation']['last_resolution']['outcome']);
+        $this->assertTrue(collect($diagnostics['warnings'])->contains(
+            fn (string $warning): bool => str_contains($warning, 'configurações administrativas'),
+        ));
+        $this->assertArrayNotHasKey('secret', $diagnostics);
+        $this->assertStringNotContainsString('198.51.100.30', json_encode($diagnostics, JSON_THROW_ON_ERROR));
+        $this->artisan('analytics:diagnose')->assertSuccessful();
     }
 
     private function searchUrl(string $term, array $extra = []): string

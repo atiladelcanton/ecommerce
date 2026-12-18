@@ -36,17 +36,29 @@
                 </div>
 
                 <div class="flex flex-col-reverse gap-3 border-t border-zinc-200 px-6 py-4 sm:flex-row sm:justify-end">
-                    <button
-                        type="button"
-                        wire:click="dismissBlockingOperationModal"
-                        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-400"
-                    >
-                        Voltar ao pedido
-                    </button>
+                    <div class="flex flex-col gap-2 sm:flex-row">
+                        @if($blockingOperationRetryAvailable)
+                            <button
+                                type="button"
+                                wire:click="retryBlockingOperation"
+                                class="inline-flex min-h-10 items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                            >
+                                Tentar novamente
+                            </button>
+                        @endif
+                        <button
+                            type="button"
+                            wire:click="dismissBlockingOperationModal"
+                            class="inline-flex min-h-10 items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        >
+                            Voltar ao pedido
+                        </button>
+                    </div>
 
                     @if($blockingOperationPrimaryUrl && $blockingOperationPrimaryLabel)
                         <a
                             href="{{ $blockingOperationPrimaryUrl }}"
+                            @if($blockingOperationPrimaryOpenInNewTab) target="_blank" rel="noopener noreferrer" @endif
                             class="inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
                         >
                             {{ $blockingOperationPrimaryLabel }}

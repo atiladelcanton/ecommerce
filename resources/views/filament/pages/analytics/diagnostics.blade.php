@@ -33,6 +33,97 @@
             </x-filament::section>
         </div>
 
+        @php
+            $geo = $d['geolocation'] ?? null;
+            $lastResolution = is_array($geo['last_resolution'] ?? null) ? $geo['last_resolution'] : null;
+            $lastPersistence = is_array($geo['last_persistence'] ?? null) ? $geo['last_persistence'] : null;
+            $outcomeLabels = [
+                'resolved' => 'Localização resolvida',
+                'disabled_server' => 'Desativada no servidor',
+                'disabled_admin' => 'Desativada nas configurações administrativas',
+                'untrusted_origin' => 'Origem não considerada confiável',
+                'invalid_or_missing_country' => 'País ausente ou inválido',
+                'missing_headers' => 'Cabeçalhos geográficos ausentes',
+            ];
+            $trustLabels = [
+                'cloudflare_peer' => 'Peer direto Cloudflare',
+                'shared_secret' => 'Segredo X-Analytics-Origin',
+                'untrusted' => 'Não confiável',
+            ];
+        @endphp
+        @if ($geo)
+            <x-filament::section heading="Geolocalização — última verificação" description="Última tentativa sanitizada. Nenhum IP, coordenada, cookie, token ou segredo é exibido.">
+                <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    <div class="space-y-2 text-sm">
+                        <p><span class="text-gray-500">Provedor no servidor:</span> <strong class="text-gray-900 dark:text-white">{{ $geo['server_provider'] === 'cloudflare' ? 'Cloudflare' : 'Desativado' }}</strong></p>
+                        <p><span class="text-gray-500">Provedor administrativo:</span> <strong class="text-gray-900 dark:text-white">{{ $geo['admin_provider'] === 'cloudflare' ? 'Cloudflare' : 'Desativado' }}</strong></p>
+                        <p><span class="text-gray-500">Provedor efetivo:</span> <strong class="text-gray-900 dark:text-white">{{ $geo['effective_provider'] === 'cloudflare' ? 'Cloudflare' : 'Desativado' }}</strong></p>
+                        <p><span class="text-gray-500">Peer direto Cloudflare habilitado:</span> {{ $geo['direct_peer_enabled'] ? 'Sim' : 'Não' }}</p>
+                        <p><span class="text-gray-500">Segredo compartilhado configurado:</span> {{ $geo['shared_secret_configured'] ? 'Sim' : 'Não' }}</p>
+                        <p><span class="text-gray-500">Proxies confiáveis do Laravel configurados:</span> {{ $geo['trusted_proxies_configured'] ? 'Sim' : 'Não' }}</p>
+                    </div>
+                    @if ($lastResolution)
+                        <div class="space-y-2 text-sm">
+                            <p><span class="text-gray-500">Última verificação:</span> {{ $lastResolution['checked_at'] ?? '—' }}</p>
+                            <p><span class="text-gray-500">Resultado:</span> <strong class="text-gray-900 dark:text-white">{{ $outcomeLabels[$lastResolution['outcome'] ?? ''] ?? ($lastResolution['outcome'] ?? '—') }}</strong></p>
+                            <p><span class="text-gray-500">Origem confiável:</span> {{ ($lastResolution['trusted'] ?? false) ? 'Sim' : 'Não' }} ({{ $trustLabels[$lastResolution['trust_reason'] ?? ''] ?? 'Não confiável' }})</p>
+                            <p><span class="text-gray-500">Peer Cloudflare / proxy confiável:</span> {{ ($lastResolution['peer_is_cloudflare'] ?? false) ? 'Sim' : 'Não' }} / {{ ($lastResolution['peer_is_trusted_proxy'] ?? false) ? 'Sim' : 'Não' }}</p>
+                            <p><span class="text-gray-500">Cabeçalho de segredo recebido / válido:</span> {{ ($lastResolution['shared_secret_header_present'] ?? false) ? 'Sim' : 'Não' }} / {{ ($lastResolution['shared_secret_valid'] ?? false) ? 'Sim' : 'Não' }}</p>
+                        </div>
+                    @else
+                        <p class="text-sm text-gray-500">Nenhuma tentativa de resolução registrada ainda. Faça uma visita consentida à vitrine e aguarde o envio do coletor.</p>
+                    @endif
+                </div>
+
+                @if ($lastResolution)
+                    <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+                        <div>
+                            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Cabeçalhos recebidos</p>
+                            <dl class="mt-2 grid grid-cols-2 gap-2 text-sm">
+                                @foreach (['CF-IPCountry' => 'CF-IPCountry', 'CF-Region' => 'CF-Region', 'CF-Region-Code' => 'CF-Region-Code', 'CF-IPCity' => 'CF-IPCity'] as $key => $label)
+                                    <dt class="text-gray-600 dark:text-gray-300">{{ $label }}</dt>
+                                    <dd class="font-medium {{ ($lastResolution['headers_present'][$key] ?? false) ? 'text-emerald-600' : 'text-red-600' }}">{{ ($lastResolution['headers_present'][$key] ?? false) ? 'Recebido' : 'Ausente' }}</dd>
+                                @endforeach
+                            </dl>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Campos resolvidos</p>
+                            <dl class="mt-2 grid grid-cols-2 gap-2 text-sm">
+                                @foreach (['country_code' => 'País', 'region_code' => 'Código de estado', 'region_name' => 'Estado/região', 'city' => 'Cidade'] as $key => $label)
+                                    @php($field = $lastResolution['fields'][$key] ?? [])
+                                    <dt class="text-gray-600 dark:text-gray-300">{{ $label }}</dt>
+                                    <dd class="font-medium text-gray-900 dark:text-white">
+                                        @if (! ($field['present'] ?? false))
+                                            Ausente
+                                        @elseif (! ($field['valid'] ?? false))
+                                            Descartado pela validação
+                                        @else
+                                            {{ $field['value'] ?? '—' }}
+                                        @endif
+                                    </dd>
+                                @endforeach
+                            </dl>
+                        </div>
+                    </div>
+                @endif
+
+                <div class="mt-5 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-white/10">
+                    <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Persistência da última sessão</p>
+                    @if ($lastPersistence)
+                        <p class="mt-1 text-gray-700 dark:text-gray-200">
+                            {{ $lastPersistence['recorded_at'] ?? '—' }} · {{ $lastPersistence['source'] === 'session_backfilled' ? 'localização complementada em sessão existente' : 'sessão criada' }} ·
+                            gravado: <strong>{{ ($lastPersistence['written'] ?? false) ? 'Sim' : 'Não' }}</strong>
+                        </p>
+                        <p class="text-xs text-gray-500">
+                            País: {{ $lastPersistence['country_code'] ?? '—' }} · Estado: {{ $lastPersistence['region_name'] ?? '—' }} · Cidade: {{ $lastPersistence['city'] ?? '—' }}
+                        </p>
+                    @else
+                        <p class="mt-1 text-gray-500">Nenhuma sessão analítica foi gravada desde que o diagnóstico começou a registrar.</p>
+                    @endif
+                </div>
+            </x-filament::section>
+        @endif
+
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <x-filament::section heading="Volumes">
                 <dl class="grid grid-cols-2 gap-3 text-sm">

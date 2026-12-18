@@ -20,6 +20,7 @@ use App\Domain\Shipping\Data\ShippingCapabilities;
 use App\Domain\Shipping\Data\ShippingItem;
 use App\Domain\Shipping\Data\ShippingOption;
 use App\Domain\Shipping\Data\ShippingQuoteRequest;
+use App\Domain\Shipping\Enums\ShippingFailureReason;
 use App\Domain\Shipping\Exceptions\PartialShippingQuoteFailure;
 use App\Domain\Shipping\Exceptions\ShippingProviderFailed;
 use App\Domain\Shipping\Exceptions\ShippingQuoteUnavailable;
@@ -190,10 +191,22 @@ final class MelhorEnvioShippingProvider implements ShipmentLabelProvider, Shipme
         }
         $cart = $this->client->post('/api/v2/me/cart', $payload);
         if (! is_string($cart['id'] ?? null) || $cart['id'] === '') {
-            throw new ShippingProviderFailed('O Melhor Envio não confirmou o identificador do envio. Concilie antes de repetir.', uncertain: true);
+            throw new ShippingProviderFailed('O Melhor Envio não confirmou o identificador do envio. Concilie antes de repetir.', uncertain: true, reason: ShippingFailureReason::InvalidResponse);
+        }
+        $providerPriceCents = null;
+        if (isset($cart['price'])) {
+            try {
+                $providerPriceCents = ApiMoney::cents($cart['price']);
+            } catch (\Throwable) {
+                throw new ShippingProviderFailed(
+                    'O envio foi criado no Melhor Envio, mas o valor retornado não pôde ser confirmado. Use “Verificar envio” antes de tentar novamente.',
+                    uncertain: true,
+                    reason: ShippingFailureReason::InvalidResponse,
+                );
+            }
         }
 
-        return new ShipmentCreateResult($cart['id'], isset($cart['price']) ? ApiMoney::cents($cart['price']) : null, metadata: ['protocol' => $cart['protocol'] ?? null]);
+        return new ShipmentCreateResult($cart['id'], $providerPriceCents, metadata: ['protocol' => $cart['protocol'] ?? null]);
     }
 
     public function purchase(string $externalId): void

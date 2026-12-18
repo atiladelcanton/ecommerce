@@ -77,7 +77,11 @@ final class AnalyticsSettingsPage extends Page
                     Toggle::make('options.monitor_engagement')->label('Monitorar tempo ativo'),
                     Select::make('options.geolocation_provider')->label('Provedor de geolocalização')
                         ->options(fn (): array => config('analytics.geolocation_provider') === 'cloudflare' ? ['none' => 'Desativado', 'cloudflare' => 'Cloudflare'] : ['none' => 'Desativado'])
-                        ->helperText('Cloudflare só está disponível se autorizado no servidor e a origem for confiável.'),
+                        ->helperText(fn (): string => AnalyticsSettings::configuredGeolocationProvider() !== 'cloudflare'
+                            ? 'Disponível apenas com ANALYTICS_GEOLOCATION_PROVIDER=cloudflare no servidor e cache de configuração atualizado.'
+                            : (AnalyticsSettings::adminGeolocationProvider() === 'cloudflare'
+                                ? 'Cloudflare autorizado. A origem ainda precisa ser confiável (peer direto oficial ou X-Analytics-Origin válido).'
+                                : 'Cloudflare está autorizado no servidor; selecione Cloudflare e salve para ativar a captura.')),
                     TextInput::make('options.session_minutes')->label('Inatividade da sessão (minutos)')->integer()->minValue(5)->maxValue(120),
                     TextInput::make('options.flush_seconds')->label('Intervalo de envio (segundos)')->integer()->minValue(5)->maxValue(60),
                     TextInput::make('options.batch_size')->label('Eventos por lote')->integer()->minValue(1)->maxValue(20),

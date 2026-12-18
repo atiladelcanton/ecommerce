@@ -20,8 +20,10 @@ use App\Infrastructure\Shipping\ShippingProviderRegistry;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class GenerateShipmentLabelAction
 {
@@ -257,13 +259,52 @@ final class GenerateShipmentLabelAction
                     }
                 }
             } catch (ShippingProviderFailed $exception) {
+                Log::warning('Shipping label operation failed', array_filter([
+                    'order_id' => $order->id,
+                    'shipment_id' => $shipment->id,
+                    'provider' => $shipment->provider,
+                    'operation_phase' => $shipment->operation_phase,
+                    'failure_reason' => $exception->reason->value,
+                    'http_status' => $exception->httpStatus,
+                    'request_id' => $exception->requestId,
+                    'uncertain' => $exception->uncertain,
+                    'exception_type' => $exception::class,
+                ], static fn (mixed $value): bool => $value !== null && $value !== ''));
                 if (! $exception->uncertain || $shipment->operation_phase === 'generate_in_progress') {
                     $shipment->update(['operation_phase' => null]);
+                    $shipment->refresh();
+                }
+                if ($exception->isInsufficientBalance()) {
+                    throw $exception;
                 }
                 throw ValidationException::withMessages([
                     'shipping' => $exception->uncertain && $shipment->operation_phase
                         ? 'Não foi possível confirmar a última operação no Melhor Envio. Para evitar uma cobrança duplicada, o envio foi pausado. Use “Verificar envio” no pedido antes de tentar novamente.'
                         : $exception->getMessage(),
+                ]);
+            } catch (ValidationException $exception) {
+                throw $exception;
+            } catch (Throwable $exception) {
+                $phase = $shipment->fresh()?->operation_phase;
+                Log::warning('Shipping label operation failed unexpectedly', array_filter([
+                    'order_id' => $order->id,
+                    'shipment_id' => $shipment->id,
+                    'provider' => $shipment->provider,
+                    'operation_phase' => $phase,
+                    'uncertain' => filled($phase),
+                    'exception_type' => $exception::class,
+                ], static fn (mixed $value): bool => $value !== null && $value !== ''));
+                if (! $phase) {
+                    throw $exception;
+                }
+                if ($phase === 'generate_in_progress') {
+                    $shipment->update(['operation_phase' => null]);
+                    throw ValidationException::withMessages([
+                        'shipping' => 'Não foi possível concluir a geração da etiqueta. O frete já está comprado; tente gerar a mesma etiqueta novamente ou atualize o status da etiqueta.',
+                    ]);
+                }
+                throw ValidationException::withMessages([
+                    'shipping' => 'Não foi possível confirmar a última operação no Melhor Envio. Para evitar uma cobrança duplicada, o envio foi pausado. Use “Verificar envio” no pedido antes de tentar novamente.',
                 ]);
             }
         }

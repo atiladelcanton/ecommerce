@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Actions\Analytics\AnalyticsGeolocationDiagnostic;
 use App\Console\AnalyticsMaintenance;
 use App\Support\Analytics\AnalyticsSettings;
 use Illuminate\Console\Command;
@@ -58,6 +59,33 @@ final class DiagnoseAnalyticsCommand extends Command
                 ->count();
             $this->line("Pending attributions within retention and consent windows: {$pending}");
             $this->line('Geolocation provider: '.(string) AnalyticsSettings::geolocationProvider());
+            $this->line('Geolocation server provider: '.AnalyticsSettings::configuredGeolocationProvider());
+            $this->line('Geolocation admin provider: '.AnalyticsSettings::adminGeolocationProvider());
+            $this->line('Cloudflare direct peer enabled: '.((bool) config('analytics.cloudflare_direct_peer', true) ? 'yes' : 'no'));
+            $this->line('Cloudflare shared secret configured: '.(is_string(config('analytics.cloudflare_secret')) && config('analytics.cloudflare_secret') !== '' ? 'yes' : 'no'));
+            $lastResolution = AnalyticsGeolocationDiagnostic::lastResolution();
+            if ($lastResolution === null) {
+                $this->line('Last geolocation check: none');
+            } else {
+                $this->line('Last geolocation check: '.($lastResolution['checked_at'] ?? 'unknown').' outcome='.($lastResolution['outcome'] ?? 'unknown'));
+                $headers = is_array($lastResolution['headers_present'] ?? null) ? $lastResolution['headers_present'] : [];
+                $this->line('  Headers received: '.collect($headers)->map(fn ($present, $name): string => $name.'='.($present ? 'yes' : 'no'))->implode(', '));
+                $this->line('  Trusted: '.(($lastResolution['trusted'] ?? false) ? 'yes' : 'no').' ('.($lastResolution['trust_reason'] ?? 'untrusted').')');
+                $fields = is_array($lastResolution['fields'] ?? null) ? $lastResolution['fields'] : [];
+                $value = static fn (string $key): string => is_string($fields[$key]['value'] ?? null) ? $fields[$key]['value'] : 'none';
+                $this->line('  Resolved: country='.$value('country_code').' region_code='.$value('region_code').' region='.$value('region_name').' city='.$value('city'));
+            }
+            $lastPersistence = AnalyticsGeolocationDiagnostic::lastPersistence();
+            if ($lastPersistence === null) {
+                $this->line('Last geolocation persistence: none');
+            } else {
+                $this->line('Last geolocation persistence: '.($lastPersistence['recorded_at'] ?? 'unknown').' source='.($lastPersistence['source'] ?? 'unknown'));
+                $this->line('  Persisted: written='.(($lastPersistence['written'] ?? false) ? 'yes' : 'no')
+                    .' country='.($lastPersistence['country_code'] ?? 'none')
+                    .' region_code='.($lastPersistence['region_code'] ?? 'none')
+                    .' region='.($lastPersistence['region_name'] ?? 'none')
+                    .' city='.($lastPersistence['city'] ?? 'none'));
+            }
             $this->line('Visitors: '.DB::table('analytics_visitors')->count());
             $this->line('Sessions: '.DB::table('analytics_sessions')->count());
             $this->line('Events: '.DB::table('analytics_events')->count());

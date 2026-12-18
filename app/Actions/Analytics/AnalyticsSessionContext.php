@@ -73,10 +73,12 @@ final class AnalyticsSessionContext
             return null;
         }
 
-        $id = DB::table('analytics_sessions')->insertGetId([
+        $attributes = [
             'session_uuid' => (string) Str::uuid(), 'visitor_id' => $visitor, 'started_at' => $at,
             'last_activity_at' => $at, 'landing_page' => $path, 'exit_page' => $path,
-        ] + app(AnalyticsAcquisition::class)->resolve($request, $acquisition));
+        ] + app(AnalyticsAcquisition::class)->resolve($request, $acquisition);
+        $id = DB::table('analytics_sessions')->insertGetId($attributes);
+        AnalyticsGeolocationDiagnostic::recordPersistence($attributes, 'session_created');
 
         return $sessions->where('id', $id)->first();
     }

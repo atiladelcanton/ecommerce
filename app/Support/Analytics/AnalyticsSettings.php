@@ -47,9 +47,23 @@ final class AnalyticsSettings
         return max(1, min(36, (int) $configured));
     }
 
+    public static function configuredGeolocationProvider(): string
+    {
+        $provider = config('analytics.geolocation_provider', 'none');
+
+        return in_array($provider, ['none', 'cloudflare'], true) ? $provider : 'none';
+    }
+
+    public static function adminGeolocationProvider(): string
+    {
+        $provider = self::options()['geolocation_provider'] ?? 'none';
+
+        return in_array($provider, ['none', 'cloudflare'], true) ? $provider : 'none';
+    }
+
     public static function geolocationProvider(): string
     {
-        return config('analytics.geolocation_provider') === 'cloudflare' && self::options()['geolocation_provider'] === 'cloudflare'
+        return self::configuredGeolocationProvider() === 'cloudflare' && self::adminGeolocationProvider() === 'cloudflare'
             ? 'cloudflare' : 'none';
     }
 

@@ -9,7 +9,7 @@ Abra **Analytics → Configurações** com permissão de gerenciamento. Confira 
 | Excluir administradores | Se ligada, não registra administradores logados na vitrine. Para testar, use outra janela ou perfil sem login administrativo. |
 | Ignorar robôs conhecidos | Descarta navegadores identificados como robôs, por exemplo pela identificação informada pelo navegador. Não identifica toda automação. |
 | Monitorar tempo ativo | Controla eventos de medição de tempo ativo. Páginas, buscas e outros eventos continuam habilitados independentemente dessa opção. |
-| Provedor de geolocalização | Desativado ou Cloudflare, quando autorizado no servidor. Sem origem confiável, o relatório fica sem localização, mesmo com o provedor selecionado. |
+| Provedor de geolocalização | Desativado ou Cloudflare, quando autorizado no servidor. Se o servidor já autoriza Cloudflare, selecione Cloudflare e clique em **Salvar configurações**; a opção pode continuar como Desativado até isso ser feito. Sem origem confiável, o relatório fica sem localização, mesmo com o provedor selecionado. |
 | Inatividade da sessão | Minutos sem atividade para uma nova sessão (padrão 30, faixa 5 a 120). Alterar afeta o agrupamento futuro. |
 | Intervalo de envio / tamanho do lote | Segundos entre envios do coletor (15, faixa 5 a 60) e limite de eventos por envio (20, faixa 1 a 20). Não configuram a frequência do relatório. |
 | Amostragem do tempo ativo | Segundos entre medições do navegador (60, faixa 15 a 90), quando habilitado. Não é duração mínima de visita. |
@@ -20,4 +20,4 @@ Esta tela tem opções e estado técnico, não gráficos, tabela de vendas nem f
 
 ## Para o administrador do servidor
 
-`ANALYTICS_ENABLED` é a chave técnica. Em emergência, desligue-a no ambiente do servidor e atualize o cache de configuração. Cloudflare exige configuração de origem confiável: a mera existência de `CF-Ray` não basta. Não exponha segredos nem copie credenciais para a Wiki ou para chamados. Valide o Scheduler e a configuração em `docs/analytics-maintenance.md`.
+`ANALYTICS_ENABLED` é a chave técnica. Em emergência, desligue-a no ambiente do servidor e atualize o cache de configuração. Para capturar localização, `ANALYTICS_GEOLOCATION_PROVIDER=cloudflare` precisa estar ativo no servidor, o cache de configuração atualizado e a opção Cloudflare salva no painel. Cloudflare exige origem confiável: peer direto em faixas oficiais ou cabeçalho `X-Analytics-Origin` com segredo; a mera existência de `CF-Ray` ou `TRUSTED_PROXIES` não basta. Em hospedagem que restaura o IP do visitante, use o cabeçalho com segredo. Não exponha segredos nem copie credenciais para a Wiki ou para chamados. Valide o Scheduler e a configuração em `docs/analytics-maintenance.md`.

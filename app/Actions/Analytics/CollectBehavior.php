@@ -182,6 +182,14 @@ final class CollectBehavior
         foreach ($changes as $key => $value) {
             $session->{$key} = $value;
         }
+        if (array_intersect(array_keys($changes), ['country_code', 'region_code', 'region_name', 'city']) !== []) {
+            AnalyticsGeolocationDiagnostic::recordPersistence([
+                'country_code' => $session->country_code,
+                'region_code' => $session->region_code,
+                'region_name' => $session->region_name,
+                'city' => $session->city,
+            ], 'session_backfilled');
+        }
     }
 
     /** @return array{products: array<int, int>, variants: array<int, int>, categories: array<int, true>, banners: array<int, true>} */

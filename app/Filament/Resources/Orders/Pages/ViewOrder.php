@@ -20,11 +20,14 @@ use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Shipping\Enums\ShipmentDocumentType;
 use App\Domain\Shipping\Enums\ShipmentStatus;
 use App\Domain\Shipping\Enums\ShippingPricingStatus;
+use App\Domain\Shipping\Exceptions\ShippingProviderFailed;
+use App\Domain\Shipping\Models\Shipment;
 use App\Domain\Shipping\Models\ShippingAgency;
 use App\Domain\Shipping\OrderShipping;
 use App\Filament\Forms\Components\BrazilianMoneyInput;
 use App\Filament\Pages\StoreSettings;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Infrastructure\Shipping\MelhorEnvio\MelhorEnvioClient;
 use App\Support\BrazilianMoney;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -57,6 +60,10 @@ final class ViewOrder extends ViewRecord
     public ?string $blockingOperationPrimaryLabel = null;
 
     public ?string $blockingOperationPrimaryUrl = null;
+
+    public bool $blockingOperationPrimaryOpenInNewTab = false;
+
+    public bool $blockingOperationRetryAvailable = false;
 
     public bool $forceInvoiceDocumentOnNextLabelModal = false;
 
@@ -323,6 +330,8 @@ final class ViewOrder extends ViewRecord
         $this->blockingOperationPrimaryAction = null;
         $this->blockingOperationPrimaryLabel = null;
         $this->blockingOperationPrimaryUrl = null;
+        $this->blockingOperationPrimaryOpenInNewTab = false;
+        $this->blockingOperationRetryAvailable = false;
     }
 
     public function continueBlockingOperation(): void
@@ -333,6 +342,21 @@ final class ViewOrder extends ViewRecord
 
         if ($action === 'generate_invoice') {
             $this->forceInvoiceDocumentOnNextLabelModal = true;
+            $this->mountAction('generateLabel');
+        }
+    }
+
+    public function retryBlockingOperation(): void
+    {
+        abort_unless(AdminPermissions::check(AdminPermissions::SALES_ORDERS), 403);
+        if (! $this->blockingOperationRetryAvailable) {
+            return;
+        }
+
+        $this->dismissBlockingOperationModal();
+        $this->record = $this->record->refresh();
+        if ($this->record->status === OrderStatus::PROCESSING && OrderShipping::mode($this->record) === 'automatic') {
+            $this->forceInvoiceDocumentOnNextLabelModal = false;
             $this->mountAction('generateLabel');
         }
     }
@@ -348,6 +372,8 @@ final class ViewOrder extends ViewRecord
         $this->blockingOperationPrimaryAction = null;
         $this->blockingOperationPrimaryLabel = null;
         $this->blockingOperationPrimaryUrl = null;
+        $this->blockingOperationPrimaryOpenInNewTab = false;
+        $this->blockingOperationRetryAvailable = false;
 
         if (
             str_contains($this->blockingOperationMessage, 'R$ 1.000,00')
@@ -375,6 +401,52 @@ final class ViewOrder extends ViewRecord
         $this->blockingOperationPrimaryAction = null;
         $this->blockingOperationPrimaryLabel = null;
         $this->blockingOperationPrimaryUrl = null;
+        $this->blockingOperationPrimaryOpenInNewTab = false;
+        $this->blockingOperationRetryAvailable = false;
+        $this->blockingOperationModalOpen = true;
+    }
+
+    private function showInsufficientBalanceModal(ShippingProviderFailed $exception): void
+    {
+        $order = $this->record->fresh()->load(['items', 'address']);
+        $shipments = OrderShipping::currentShipments($order);
+        $inCart = $shipments->contains(fn (Shipment $shipment): bool => $shipment->status === ShipmentStatus::CART_CREATED);
+
+        $message = $inCart
+            ? 'O envio está no carrinho do Melhor Envio, mas a compra da etiqueta não foi concluída porque o saldo da carteira é insuficiente.'
+            : 'A compra da etiqueta não foi concluída porque o saldo da carteira do Melhor Envio é insuficiente.';
+
+        $amounts = [];
+        if ($exception->availableBalanceCents !== null) {
+            $amounts[] = 'Saldo disponível: '.BrazilianMoney::display($exception->availableBalanceCents);
+        }
+        if ($exception->requiredCents !== null) {
+            $amounts[] = 'Valor da etiqueta: '.BrazilianMoney::display($exception->requiredCents);
+        }
+        if ($exception->missingBalanceCents() !== null) {
+            $amounts[] = 'Valor faltante: '.BrazilianMoney::display($exception->missingBalanceCents());
+        }
+        if ($amounts !== []) {
+            $message .= "\n\n".implode("\n", $amounts);
+        }
+        $message .= "\n\nAdicione saldo à carteira do Melhor Envio e tente gerar a etiqueta novamente. O pedido, o pagamento do cliente e o frete contratado não foram alterados.";
+
+        $environment = (string) (OrderShipping::snapshot($order)['environment'] ?? $order->shipping_environment ?? 'sandbox');
+        $hasPendingVerification = $shipments->contains(fn (Shipment $shipment): bool => filled($shipment->operation_phase));
+        $waitingForLabel = $shipments->contains(fn (Shipment $shipment): bool => $shipment->status === ShipmentStatus::PURCHASED
+            && filled(($shipment->metadata ?? [])['generation_requested_at'] ?? null));
+
+        $this->blockingOperationTitle = 'Saldo insuficiente no Melhor Envio';
+        $this->blockingOperationMessage = $message;
+        $this->blockingOperationPrimaryAction = null;
+        $this->blockingOperationPrimaryLabel = 'Adicionar saldo no Melhor Envio';
+        $this->blockingOperationPrimaryUrl = app(MelhorEnvioClient::class)->walletUrl($environment);
+        $this->blockingOperationPrimaryOpenInNewTab = true;
+        $this->blockingOperationRetryAvailable = $order->status === OrderStatus::PROCESSING
+            && $order->payment_status === PaymentStatus::APPROVED
+            && OrderShipping::mode($order) === 'automatic'
+            && ! $hasPendingVerification
+            && ! $waitingForLabel;
         $this->blockingOperationModalOpen = true;
     }
 
@@ -386,6 +458,12 @@ final class ViewOrder extends ViewRecord
             $this->record = $this->record->refresh();
             $this->forceInvoiceDocumentOnNextLabelModal = false;
             Notification::make()->success()->title($message)->send();
+        } catch (ShippingProviderFailed $exception) {
+            if ($exception->isInsufficientBalance()) {
+                $this->showInsufficientBalanceModal($exception);
+            } else {
+                $this->showBlockingValidation(ValidationException::withMessages(['shipping' => $exception->getMessage()]), $errorTitle);
+            }
         } catch (ValidationException $exception) {
             $this->showBlockingValidation($exception, $errorTitle);
         } catch (\Throwable $exception) {

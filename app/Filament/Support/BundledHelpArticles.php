@@ -2695,7 +2695,7 @@ Para descobrir de quais cidades vêm as visitas, mantenha o período amplo e con
 
 ## Por que a cidade é desconhecida?
 
-Dependemos de Cloudflare autorizado e de uma origem reconhecida pelo servidor. VPNs e redes intermediárias também podem reduzir a precisão. A localização não é endereço de entrega nem GPS; não há mapa, rua ou IP no relatório. Se o ranking estiver vazio, confira cobertura e [Diagnóstico](?topico=analytics-diagnostico). Dados novos aparecem após consolidação, normalmente em até um ciclo de 15 minutos.
+Dependemos de Cloudflare autorizado no servidor e selecionado nas Configurações, além de uma origem reconhecida pelo servidor. VPNs e redes intermediárias também podem reduzir a precisão. A localização não é endereço de entrega nem GPS; não há mapa, rua ou IP no relatório. Se o ranking estiver vazio, confira cobertura e [Diagnóstico](?topico=analytics-diagnostico): a seção de geolocalização mostra se os cabeçalhos chegaram, se a origem foi confiável e se a sessão foi gravada com país, estado e cidade. Dados novos aparecem após consolidação, normalmente em até um ciclo de 15 minutos.
 ARTICLE_ANALYTICS_LOCALIZACAO_END,
             'analytics-tecnologia' => <<<'ARTICLE_ANALYTICS_TECNOLOGIA_END'
 ## Priorizar dispositivos e navegadores
@@ -2804,7 +2804,7 @@ Abra **Analytics → Configurações** com permissão de gerenciamento. Confira 
 | Excluir administradores | Se ligada, não registra administradores logados na vitrine. Para testar, use outra janela ou perfil sem login administrativo. |
 | Ignorar robôs conhecidos | Descarta navegadores identificados como robôs, por exemplo pela identificação informada pelo navegador. Não identifica toda automação. |
 | Monitorar tempo ativo | Controla eventos de medição de tempo ativo. Páginas, buscas e outros eventos continuam habilitados independentemente dessa opção. |
-| Provedor de geolocalização | Desativado ou Cloudflare, quando autorizado no servidor. Sem origem confiável, o relatório fica sem localização, mesmo com o provedor selecionado. |
+| Provedor de geolocalização | Desativado ou Cloudflare, quando autorizado no servidor. Se o servidor já autoriza Cloudflare, selecione Cloudflare e clique em **Salvar configurações**; a opção pode continuar como Desativado até isso ser feito. Sem origem confiável, o relatório fica sem localização, mesmo com o provedor selecionado. |
 | Inatividade da sessão | Minutos sem atividade para uma nova sessão (padrão 30, faixa 5 a 120). Alterar afeta o agrupamento futuro. |
 | Intervalo de envio / tamanho do lote | Segundos entre envios do coletor (15, faixa 5 a 60) e limite de eventos por envio (20, faixa 1 a 20). Não configuram a frequência do relatório. |
 | Amostragem do tempo ativo | Segundos entre medições do navegador (60, faixa 15 a 90), quando habilitado. Não é duração mínima de visita. |
@@ -2815,12 +2815,12 @@ Esta tela tem opções e estado técnico, não gráficos, tabela de vendas nem f
 
 ## Para o administrador do servidor
 
-`ANALYTICS_ENABLED` é a chave técnica. Em emergência, desligue-a no ambiente do servidor e atualize o cache de configuração. Cloudflare exige configuração de origem confiável: a mera existência de `CF-Ray` não basta. Não exponha segredos nem copie credenciais para a Wiki ou para chamados. Valide o Scheduler e a configuração em `docs/analytics-maintenance.md`.
+`ANALYTICS_ENABLED` é a chave técnica. Em emergência, desligue-a no ambiente do servidor e atualize o cache de configuração. Para capturar localização, `ANALYTICS_GEOLOCATION_PROVIDER=cloudflare` precisa estar ativo no servidor, o cache de configuração atualizado e a opção Cloudflare salva no painel. Cloudflare exige origem confiável: peer direto em faixas oficiais ou cabeçalho `X-Analytics-Origin` com segredo; a mera existência de `CF-Ray` ou `TRUSTED_PROXIES` não basta. Em hospedagem que restaura o IP do visitante, use o cabeçalho com segredo. Não exponha segredos nem copie credenciais para a Wiki ou para chamados. Valide o Scheduler e a configuração em `docs/analytics-maintenance.md`.
 ARTICLE_ANALYTICS_CONFIGURACOES_END,
             'analytics-diagnostico' => <<<'ARTICLE_ANALYTICS_DIAGNOSTICO_END'
 ## Separar coleta, processamento e relatório
 
-Abra **Analytics → Diagnóstico** quando os números não aparecem ou parecem desatualizados. A tela mostra coleta técnica e efetiva, provedor de localização, retenção, volumes brutos e consolidados, último evento recebido, primeira e última data dos fatos, tipos de evento mais comuns e atribuições pendentes. Pendências são vínculos ainda não registrados como compra, não uma lista de pagamentos aprovados. Não há filtros por período, gráfico de jornada ou atualização automática; reabra ou atualize a página para conferir novos valores.
+Abra **Analytics → Diagnóstico** quando os números não aparecem ou parecem desatualizados. A tela mostra coleta técnica e efetiva, provedor de localização, retenção, volumes brutos e consolidados, último evento recebido, primeira e última data dos fatos, tipos de evento mais comuns e atribuições pendentes. A seção **Geolocalização — última verificação** mostra o provedor no servidor, o provedor administrativo e o efetivo, se os cabeçalhos `CF-IPCountry`, `CF-Region`, `CF-Region-Code` e `CF-IPCity` chegaram, se a origem foi considerada confiável e por quê, o resultado da validação e a última sessão persistida. Esses dados são sanitizados: não exibem IP, coordenadas, cookies, tokens, segredos nem todos os cabeçalhos. Pendências são vínculos ainda não registrados como compra, não uma lista de pagamentos aprovados. Não há filtros por período, gráfico de jornada ou atualização automática; reabra ou atualize a página para conferir novos valores.
 
 ## Para o operador: verificar em ordem
 
@@ -2831,7 +2831,7 @@ Abra **Analytics → Diagnóstico** quando os números não aparecem ou parecem 
 
 ## Para o administrador do servidor
 
-Um comando listado no Scheduler indica que está cadastrado, não que o cron está rodando. Confirme a execução recorrente e os carimbos de sucesso. Consulte `analytics:diagnose` para inspeção e, em homologação, `analytics:consolidate` para conferir a atualização. Para ausência de cobertura geográfica, valide configuração e origem confiável, e não apenas presença de cabeçalhos Cloudflare. Veja `docs/analytics-maintenance.md` para procedimentos e retenção.
+Um comando listado no Scheduler indica que está cadastrado, não que o cron está rodando. Confirme a execução recorrente e os carimbos de sucesso. Consulte `analytics:diagnose` para inspeção e, em homologação, `analytics:consolidate` para conferir a atualização. Para ausência de cobertura geográfica, use a seção de geolocalização do Diagnóstico: confira provedor efetivo Cloudflare, presença dos quatro cabeçalhos, confiança da origem e resultado da validação. Cabeçalhos recebidos com origem não confiável ou provedor administrativo desativado explicam localização vazia. Em hospedagem que restaura o IP do visitante, use `X-Analytics-Origin` com segredo em vez do peer direto. Veja `docs/analytics-maintenance.md` para procedimentos e retenção.
 ARTICLE_ANALYTICS_DIAGNOSTICO_END,
         ];
     }

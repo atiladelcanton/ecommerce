@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Shipping\MelhorEnvio;
 
 use App\Domain\Shipping\Data\ApiMoney;
+use App\Domain\Shipping\Enums\ShippingFailureReason;
 use App\Domain\Shipping\Exceptions\ShippingProviderFailed;
 use App\Domain\Shipping\Models\ShippingIntegration;
 use Illuminate\Http\Client\PendingRequest;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use JsonException;
 use Throwable;
 
 final class MelhorEnvioClient
@@ -24,7 +26,17 @@ final class MelhorEnvioClient
 
     public function baseUrl(?ShippingIntegration $integration = null): string
     {
-        return ($integration ?? $this->integration())->environment === 'production' ? 'https://melhorenvio.com.br' : 'https://sandbox.melhorenvio.com.br';
+        return $this->baseUrlForEnvironment(($integration ?? $this->integration())->environment);
+    }
+
+    public function walletUrl(?string $environment = null): string
+    {
+        return $this->baseUrlForEnvironment($environment ?? $this->integration()->environment).'/painel/melhor-carteira';
+    }
+
+    private function baseUrlForEnvironment(?string $environment): string
+    {
+        return $environment === 'production' ? 'https://melhorenvio.com.br' : 'https://sandbox.melhorenvio.com.br';
     }
 
     public function callbackUrl(): string
@@ -52,12 +64,12 @@ final class MelhorEnvioClient
 
     public function get(string $path, array $query = []): array
     {
-        return $this->json($this->send('get', $path, $query));
+        return $this->json($this->send('get', $path, $query), endpoint: $path);
     }
 
     public function post(string $path, array $payload): array
     {
-        $data = $this->json($this->send('post', $path, $payload));
+        $data = $this->json($this->send('post', $path, $payload), uncertain: true, endpoint: $path);
         if ($path !== '/api/v2/me/shipment/calculate') {
             $failed = filled($data['error'] ?? null) || filled($data['errors'] ?? null) || ($data['success'] ?? true) === false;
             foreach ($data as $row) {
@@ -67,9 +79,27 @@ final class MelhorEnvioClient
             }
             if ($failed) {
                 $message = $this->responseMessage($data);
+                $reason = $this->classifyFailureReason(200, $message);
+                $isBalance = $reason === ShippingFailureReason::InsufficientBalance;
+                $balances = $isBalance ? $this->extractBalanceDetails($message) : [];
+                Log::warning('Shipping request not confirmed', array_filter([
+                    'provider' => 'melhor_envio',
+                    'endpoint' => $path,
+                    'failure_reason' => $reason->value,
+                    'uncertain' => ! $isBalance,
+                    'provider_message' => $message,
+                    'available_balance_cents' => $balances['available'] ?? null,
+                    'required_cents' => $balances['required'] ?? null,
+                ], static fn (mixed $value): bool => $value !== null && $value !== ''));
                 throw new ShippingProviderFailed(
-                    $message ? 'O Melhor Envio não confirmou a operação: '.$message : 'O Melhor Envio não confirmou a operação. Concilie o envio antes de continuar.',
-                    uncertain: true,
+                    message: $isBalance
+                        ? $this->friendlyFailureMessage(200, $message, $reason)
+                        : ($message ? 'O Melhor Envio não confirmou a operação: '.$message : 'O Melhor Envio não confirmou a operação. Concilie o envio antes de continuar.'),
+                    uncertain: ! $isBalance,
+                    reason: $isBalance ? $reason : ShippingFailureReason::ProviderRejected,
+                    availableBalanceCents: $balances['available'] ?? null,
+                    requiredCents: $balances['required'] ?? null,
+                    providerMessage: $message,
                 );
             }
         }
@@ -96,9 +126,19 @@ final class MelhorEnvioClient
             $request = $this->request($integration)->withToken((string) $integration->access_token);
             $response = $method === 'get' ? $request->get($this->baseUrl($integration).$path, $payload)
                 : $request->withBody(ApiMoney::json($payload), 'application/json')->post($this->baseUrl($integration).$path);
-        } catch (Throwable) {
-            Log::warning('Shipping request unavailable', ['provider' => 'melhor_envio', 'endpoint' => $path]);
-            throw new ShippingProviderFailed('O Melhor Envio está temporariamente indisponível. Verifique a conexão e tente novamente.', uncertain: $method === 'post');
+        } catch (Throwable $exception) {
+            Log::warning('Shipping request unavailable', [
+                'provider' => 'melhor_envio',
+                'endpoint' => $path,
+                'failure_reason' => ShippingFailureReason::ProviderUnavailable->value,
+                'exception_type' => $exception::class,
+                'uncertain' => $method === 'post',
+            ]);
+            throw new ShippingProviderFailed(
+                'O Melhor Envio está temporariamente indisponível. Verifique a conexão e tente novamente.',
+                uncertain: $method === 'post',
+                reason: ShippingFailureReason::ProviderUnavailable,
+            );
         }
         if ($response->status() === 401 && ! $retried && $integration->refresh_token) {
             $this->refreshToken($integration);
@@ -107,31 +147,133 @@ final class MelhorEnvioClient
         }
         if (! $response->successful()) {
             $providerMessage = $this->responseMessage($response->json());
+            $status = $response->status();
+            $reason = $this->classifyFailureReason($status, $providerMessage);
+            $isBalance = $reason === ShippingFailureReason::InsufficientBalance;
+            $balances = $isBalance ? $this->extractBalanceDetails($providerMessage) : [];
+            $uncertain = $method === 'post' && $response->serverError() && ! $isBalance;
+            $requestId = $response->header('X-Request-Id');
+            $requestId = is_string($requestId) && trim($requestId) !== '' ? trim($requestId) : null;
             Log::warning('Shipping request rejected', array_filter([
                 'provider' => 'melhor_envio',
                 'endpoint' => $path,
-                'status' => $response->status(),
-                'request_id' => $response->header('X-Request-Id'),
+                'status' => $status,
+                'request_id' => $requestId,
+                'failure_reason' => $reason->value,
+                'uncertain' => $uncertain,
                 'provider_message' => $providerMessage,
+                'available_balance_cents' => $balances['available'] ?? null,
+                'required_cents' => $balances['required'] ?? null,
             ], static fn (mixed $value): bool => $value !== null && $value !== ''));
 
             throw new ShippingProviderFailed(
-                $this->friendlyFailureMessage($response->status(), $providerMessage),
-                uncertain: $method === 'post' && $response->serverError(),
+                message: $this->friendlyFailureMessage($status, $providerMessage, $reason),
+                uncertain: $uncertain,
+                reason: $reason,
+                httpStatus: $status,
+                requestId: $requestId,
+                availableBalanceCents: $balances['available'] ?? null,
+                requiredCents: $balances['required'] ?? null,
+                providerMessage: $providerMessage,
             );
         }
 
         return $response;
     }
 
-    private function json(Response $response): array
+    private function json(Response $response, bool $uncertain = false, ?string $endpoint = null): array
     {
-        $data = $response->json();
+        try {
+            $data = $this->decodeJsonPreservingDecimals($response->body());
+        } catch (JsonException) {
+            $data = null;
+        }
         if (! is_array($data)) {
-            throw new ShippingProviderFailed('O Melhor Envio retornou uma resposta inválida.', uncertain: true);
+            Log::warning('Shipping response invalid', array_filter([
+                'provider' => 'melhor_envio',
+                'endpoint' => $endpoint,
+                'status' => $response->status(),
+                'failure_reason' => ShippingFailureReason::InvalidResponse->value,
+                'uncertain' => $uncertain,
+            ], static fn (mixed $value): bool => $value !== null && $value !== ''));
+            throw new ShippingProviderFailed(
+                'O Melhor Envio retornou uma resposta inválida.',
+                uncertain: $uncertain,
+                reason: ShippingFailureReason::InvalidResponse,
+                httpStatus: $response->status(),
+            );
         }
 
         return $data;
+    }
+
+    private function decodeJsonPreservingDecimals(string $body): mixed
+    {
+        if (trim($body) === '') {
+            return null;
+        }
+
+        $normalized = '';
+        $length = strlen($body);
+        $inString = false;
+        $escaped = false;
+        for ($i = 0; $i < $length; $i++) {
+            $char = $body[$i];
+            if ($inString) {
+                $normalized .= $char;
+                if ($escaped) {
+                    $escaped = false;
+                } elseif ($char === '\\') {
+                    $escaped = true;
+                } elseif ($char === '"') {
+                    $inString = false;
+                }
+                continue;
+            }
+            if ($char === '"') {
+                $inString = true;
+                $normalized .= $char;
+                continue;
+            }
+            if ($char === '-' || ($char >= '0' && $char <= '9')) {
+                $start = $i;
+                if ($body[$i] === '-') {
+                    $i++;
+                }
+                while ($i < $length && ctype_digit($body[$i])) {
+                    $i++;
+                }
+                if ($i < $length && $body[$i] === '.') {
+                    $i++;
+                    while ($i < $length && ctype_digit($body[$i])) {
+                        $i++;
+                    }
+                }
+                if ($i < $length && ($body[$i] === 'e' || $body[$i] === 'E')) {
+                    $exponentPosition = $i;
+                    $i++;
+                    if ($i < $length && ($body[$i] === '+' || $body[$i] === '-')) {
+                        $i++;
+                    }
+                    $digitsStart = $i;
+                    while ($i < $length && ctype_digit($body[$i])) {
+                        $i++;
+                    }
+                    if ($i === $digitsStart) {
+                        $i = $exponentPosition;
+                    }
+                }
+                $token = substr($body, $start, $i - $start);
+                $normalized .= str_contains($token, '.') || str_contains($token, 'e') || str_contains($token, 'E')
+                    ? '"'.$token.'"'
+                    : $token;
+                $i--;
+                continue;
+            }
+            $normalized .= $char;
+        }
+
+        return json_decode($normalized, true, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
     }
 
     private function request(ShippingIntegration $integration): PendingRequest
@@ -158,7 +300,7 @@ final class MelhorEnvioClient
             throw new ShippingProviderFailed('Não foi possível autorizar o Melhor Envio. Confira ambiente, Client ID, Secret e callback.');
         }
 
-        return $this->json($response);
+        return $this->json($response, endpoint: '/oauth/token');
     }
 
     private function refreshToken(ShippingIntegration $integration): void
@@ -187,8 +329,95 @@ final class MelhorEnvioClient
         Cache::forever('shipping-configuration-revision', (string) Str::uuid());
     }
 
-    private function friendlyFailureMessage(int $status, ?string $providerMessage): string
+    private function classifyFailureReason(int $status, ?string $providerMessage): ShippingFailureReason
     {
+        if ($this->isInsufficientBalance($status, $providerMessage)) {
+            return ShippingFailureReason::InsufficientBalance;
+        }
+        if ($status === 401) {
+            return ShippingFailureReason::Authentication;
+        }
+        if ($status === 403) {
+            return ShippingFailureReason::Forbidden;
+        }
+        if ($status === 422) {
+            return ShippingFailureReason::InvalidData;
+        }
+        if ($status >= 500) {
+            return ShippingFailureReason::ProviderUnavailable;
+        }
+        if ($status >= 400) {
+            return ShippingFailureReason::ProviderRejected;
+        }
+
+        return ShippingFailureReason::Unknown;
+    }
+
+    private function isInsufficientBalance(int $status, ?string $providerMessage): bool
+    {
+        if ($status === 402) {
+            return true;
+        }
+
+        $normalized = mb_strtolower((string) $providerMessage);
+        if ($normalized === '') {
+            return false;
+        }
+
+        $mentionsBalance = str_contains($normalized, 'saldo') || str_contains($normalized, 'balance') || str_contains($normalized, 'carteira');
+        $mentionsShortage = str_contains($normalized, 'insuficiente') || str_contains($normalized, 'insufficient') || str_contains($normalized, 'not enough') || str_contains($normalized, 'sem saldo');
+
+        return $mentionsBalance && $mentionsShortage;
+    }
+
+    private function extractBalanceDetails(?string $providerMessage): array
+    {
+        $message = (string) $providerMessage;
+        $available = null;
+        $required = null;
+
+        if ($message !== '') {
+            if (preg_match('/saldo(?:\s+dispon[ií]vel)?\s*(?:de|:)?\s*R\$\s*(\d[\d.,]*\d|\d)/iu', $message, $match)) {
+                $available = $this->providerMoneyCents($match[1]);
+            }
+            if (preg_match('/valor\s*(?:de|:)?\s*R\$\s*(\d[\d.,]*\d|\d)/iu', $message, $match)) {
+                $required = $this->providerMoneyCents($match[1]);
+            }
+            if ($available === null && $required === null
+                && preg_match_all('/R\$\s*(\d[\d.,]*\d|\d)/u', $message, $matches) === 2) {
+                $available = $this->providerMoneyCents($matches[1][0]);
+                $required = $this->providerMoneyCents($matches[1][1]);
+            }
+        }
+
+        return ['available' => $available, 'required' => $required];
+    }
+
+    private function providerMoneyCents(string $raw): ?int
+    {
+        $value = trim($raw);
+        if ($value === '') {
+            return null;
+        }
+        if (str_contains($value, ',')) {
+            $value = str_replace(',', '.', str_replace('.', '', $value));
+        } elseif (substr_count($value, '.') > 1 || preg_match('/\.\d{3}$/D', $value)) {
+            $value = str_replace('.', '', $value);
+        }
+
+        try {
+            return ApiMoney::cents($value);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function friendlyFailureMessage(int $status, ?string $providerMessage, ?ShippingFailureReason $reason = null): string
+    {
+        $reason ??= $this->classifyFailureReason($status, $providerMessage);
+        if ($reason === ShippingFailureReason::InsufficientBalance) {
+            return 'Não há saldo suficiente na carteira do Melhor Envio para comprar esta etiqueta.'.($providerMessage ? ' Detalhe: '.$providerMessage : '');
+        }
         if ($status === 401) {
             return 'A autorização do Melhor Envio expirou ou foi recusada. Reconecte a conta e tente novamente.';
         }
@@ -223,10 +452,6 @@ final class MelhorEnvioClient
             return $providerMessage
                 ? 'O Melhor Envio recusou os dados do envio: '.$providerMessage
                 : 'O Melhor Envio recusou os dados do envio. Revise documento fiscal, remetente, destinatário, produtos, volumes e serviço.';
-        }
-
-        if ($status === 402 || str_contains(mb_strtolower((string) $providerMessage), 'saldo')) {
-            return 'Não há saldo suficiente na carteira do Melhor Envio para comprar esta etiqueta.';
         }
 
         if ($responseMessage = $providerMessage) {
