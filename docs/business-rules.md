@@ -44,7 +44,9 @@ Cost price is administrative only.
 
 Promotional price is effective only when it is non-null, positive and strictly lower than regular selling price.
 
-Products may optionally store a size guide with named centimeter measurements per size. The guide identifies whether values describe the garment or body, may include measurement instructions and a manufacturer-provided tolerance, and is presented near product options. Empty guides are omitted; guides do not affect variants, SKUs, prices or stock. Commercial measurements must be confirmed before publication.
+Products may have no size guide, an independent custom guide, or a link to a reusable named guide. A reusable guide can be linked to many products; editing it updates all linked storefronts. Unlinking copies the current guide into the product's custom JSON before removing the relationship. Existing custom JSON stays intact. Guides have named centimeter measurements per size, identify garment or body measurements, and may include instructions and a manufacturer-provided tolerance. Empty guides are omitted and guides do not affect variants, SKUs, prices or stock. Linked guides cannot be deleted. Commercial measurements must be confirmed before publication.
+
+Product cloning is an explicit allowlist operation. The new product has a unique slug, blank SKU, inactive state, no featured status, and zero product/variant stock. Descriptions, category, prices, package data, active variants, and size guide can be selected in the admin dialog; images are opt-in and copied to independent files. A custom guide is copied as independent JSON, while a reusable guide remains linked. Inventory reservations, order/sales history, preorder sold quantities, external identifiers and other operational records are never copied. Preorder copying is opt-in; expired preorder windows are cleared and the clone becomes a regular inactive product.
 
 ## Banners
 
@@ -64,7 +66,7 @@ Banners require a title and desktop image. Only active banners whose optional st
 
 ## Store settings
 
-A single main configuration is created on the first successful save. Store name is required; other identity, contact, address, social, SEO and origin-CEP fields are optional. Optional values can be cleared to null. Whitespace is trimmed, UF is uppercased, and phone/WhatsApp values retain their entered formatting and country code. CEP accepts 8 digits with an optional hyphen; CNPJ is stored as entered, without checksum validation in this slice. No external lookup or integration is performed.
+A single main configuration is created on the first successful save. Store name is required; other identity, contact, address, social, SEO and origin-CEP fields are optional. Public visibility of phone, WhatsApp, email, address, CNPJ and social links is controlled by independent boolean settings (`show_*`, default `true`); hiding a value never clears or changes operational data used by shipping, fiscal documents or admin. Optional values can be cleared to null. Whitespace is trimmed, UF is uppercased, and phone/WhatsApp values retain their entered formatting and country code. CEP accepts 8 digits with an optional hyphen; CNPJ is stored as entered, without checksum validation in this slice. No external lookup or integration is performed.
 
 ## Customer
 

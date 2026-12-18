@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Catalog\Storefront;
 
+use App\Actions\Catalog\ResolveProductSizeGuideAction;
 use App\Domain\Catalog\Enums\ProductAvailability;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Settings\Models\StoreSetting;
@@ -32,6 +33,7 @@ final class GetProductDetailAction
 
         return [
             'product' => $product,
+            'sizeGuide' => app(ResolveProductSizeGuideAction::class)->execute($product),
             'related' => $this->products->query()->where('category_id', $product->category_id)->whereKeyNot($product->id)->latest()->limit(4)->get(),
             'youtubeEmbed' => Links::youtube($product->youtube_url),
             'quoteUrl' => $canQuote && $product->variants->where('is_active', true)->isEmpty()

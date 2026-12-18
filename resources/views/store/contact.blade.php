@@ -12,22 +12,22 @@
                 <section class="store-institutional-card">
                     <x-heroicon-o-phone class="store-contact-icon size-6" />
                     <h2>Telefone</h2>
-                    <a class="store-contact-value" href="{{ $phoneUrl }}">{{ $settings->phone }}</a>
+                    <a class="store-contact-value" href="{{ $phoneUrl }}">{{ $contact->phone() }}</a>
                 </section>
             @endif
             @if($whatsappUrl)
                 <section class="store-institutional-card">
                     <x-heroicon-o-chat-bubble-oval-left-ellipsis class="store-contact-icon size-6" />
                     <h2>WhatsApp</h2>
-                    <p class="store-contact-value">{{ $settings->whatsapp }}</p>
+                    <p class="store-contact-value">{{ $contact->whatsapp() }}</p>
                     <a class="store-button" href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer">Falar pelo WhatsApp <x-heroicon-o-arrow-up-right class="size-4" /></a>
                 </section>
             @endif
-            @if($settings?->email)
+            @if($contact->email())
                 <section class="store-institutional-card">
                     <x-heroicon-o-envelope class="store-contact-icon size-6" />
                     <h2>E-mail</h2>
-                    <a class="store-contact-value" href="mailto:{{ $settings->email }}">{{ $settings->email }}</a>
+                    <a class="store-contact-value" href="mailto:{{ $contact->email() }}">{{ $contact->email() }}</a>
                 </section>
             @endif
             @if($addressLines)

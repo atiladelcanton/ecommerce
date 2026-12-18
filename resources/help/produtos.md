@@ -166,17 +166,27 @@ Para mais exemplos e regras, consulte **[Variações, medidas e estoque](/admin/
 
 ## Passo 6 — Tabela de medidas do produto (opcional)
 
-Use a seção **Tabela de medidas (opcional)** quando o comprador precisar consultar medidas por tamanho. Ela é independente das variações, dos SKUs, dos preços e do estoque.
+Use a seção **Tabela de medidas (opcional)** quando o comprador precisar consultar medidas por tamanho. Ela é independente das variações, dos SKUs, dos preços e do estoque. Escolha uma das três modalidades:
+
+- **Sem tabela de medidas:** não mostra uma tabela na página do produto.
+- **Tabela personalizada:** este produto guarda e edita sua própria tabela.
+- **Tabela reutilizável:** selecione uma tabela cadastrada em **[Catálogo → Tabelas de medidas](/admin/size-guides)**. Alterações nessa tabela aparecem em todos os produtos vinculados.
+
+Para uma tabela personalizada, preencha os dados abaixo. Você também pode **Salvar tabela personalizada como reutilizável** para dar um nome e compartilhá-la com outros produtos. Na modalidade reutilizável, **Cadastrar nova tabela reutilizável** cria uma tabela sem sair do produto.
 
 1. Em **O que as medidas representam**, escolha **Medidas da peça** para dimensões do produto pronto ou **Medidas corporais** para dimensões do corpo.
 2. Em **Como medir**, explique o método quando isso ajudar. Por exemplo, uma peça pode ser medida estendida sobre uma superfície plana, se esse for o método confirmado para ela.
 3. Em **Tolerância informada pelo fabricante**, informe centímetros somente quando o fabricante ou fornecedor tiver confirmado esse valor. Deixe vazio quando não houver tolerância conhecida.
-4. Em **Tamanhos e medidas**, clique em **Adicionar tamanho**, escreva o tamanho e adicione uma ou mais medidas com nome e valor em centímetros. Repita para cada tamanho. Os nomes podem variar conforme o produto, por exemplo largura, comprimento, manga, circunferência ou outra medida pertinente.
-5. Clique em **Salvar**. Ao editar, altere ou remova as linhas e salve novamente para atualizar a tabela pública.
+4. Em **Tamanhos e medidas**, clique em **Adicionar tamanho**, escreva o tamanho e adicione uma ou mais medidas com nome e valor em centímetros. Repita para cada tamanho.
+5. Clique em **Salvar**. Ao editar uma tabela reutilizável no cadastro próprio, a mudança é compartilhada com os produtos vinculados.
+
+Ao trocar uma personalizada por uma reutilizável, confirme a substituição: o conteúdo personalizado atual será substituído pela tabela escolhida. Para sair de uma tabela reutilizável e manter as medidas, use **Desvincular e editar cópia personalizada**; o formulário copia a versão atual antes de desvincular. A opção **Sem tabela de medidas** pede confirmação e remove a tabela deste produto quando salvar. Essas ações não excluem tabelas reutilizáveis.
 
 Na página do produto, **Tabela de medidas** aparece recolhida perto das opções de compra. O comprador pode abri-la por teclado ou toque; em telas estreitas, a tabela pode ser deslizada dentro da própria área sem alargar a página. O link não aparece quando não há uma tabela válida.
 
 **Erros comuns:** cada tamanho precisa ter pelo menos uma medida; os valores devem ser maiores que zero e ter no máximo duas casas decimais; não repita o mesmo tamanho nem o nome de uma medida na mesma linha. Não confunda medidas da peça com medidas corporais e não publique números estimados. Produtos sem tamanho ou sem dados confirmados podem deixar toda a seção vazia.
+
+Veja o passo a passo do cadastro compartilhado em **[Tabelas de medidas reutilizáveis](/admin/ajuda?topico=tabelas-de-medidas)**.
 
 ## Passo 7 — Disponibilidade e estoque geral
 
@@ -281,6 +291,14 @@ Uma **máquina** disponível em 110 V e 220 V:
 5. Para pausar a venda, desative **Ativo** ou escolha **Indisponível**, conforme a necessidade. Evite excluir produtos com histórico de pedidos.
 
 Alterar o preço atual do produto **não altera os valores já registrados em pedidos anteriores**.
+
+## Clonar um produto
+
+Na lista de produtos ou na edição, clique em **Clonar produto**. Marque as informações que deseja copiar e confirme. A opção de imagens começa desligada; quando ligada, cria arquivos independentes. A pré-venda também começa desligada. Revise e salve a cópia antes de ativá-la.
+
+O novo cadastro recebe nome com indicação de cópia, slug exclusivo, SKU vazio, fica inativo e sem destaque, com estoque do produto e das variações em zero. Variações ativas podem ser copiadas sem os SKUs. Preços e promoção atual são copiados se essa opção for mantida; revise os valores antes de ativar. A tabela reutilizável mantém o vínculo compartilhado; a personalizada vira uma cópia independente.
+
+Não são copiados pedidos, reservas, vendas ou históricos, estoque reservado, identificadores externos nem quantidades de pré-venda já vendidas. Se optar por copiar uma pré-venda ainda válida, confira novamente as datas e o limite. Uma janela encerrada é removida da cópia. A clonagem nunca altera o produto original.
 
 ## Problemas comuns e como resolver
 

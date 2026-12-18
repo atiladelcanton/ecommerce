@@ -42,7 +42,15 @@ final class StoreSettings extends Page
     public function mount(): void
     {
         abort_unless(self::canAccess(), 403);
-        $this->form->fill(StoreSetting::query()->find(StoreSetting::MAIN_ID)?->toArray() ?? []);
+        $settings = StoreSetting::query()->find(StoreSetting::MAIN_ID);
+        $this->form->fill($settings?->toArray() ?? [
+            'show_phone' => true,
+            'show_whatsapp' => true,
+            'show_email' => true,
+            'show_address' => true,
+            'show_cnpj' => true,
+            'show_social_links' => true,
+        ]);
     }
 
     public function form(Schema $schema): Schema
@@ -91,6 +99,18 @@ final class StoreSettings extends Page
                 TextInput::make('facebook_url')->label('Facebook')->url()->maxLength(2048),
                 TextInput::make('youtube_url')->label('YouTube')->url()->maxLength(2048),
             ]),
+            Section::make('Exibição no site')
+                ->description('Escolha quais informações preenchidas aparecem na loja pública. Desativar uma opção não apaga o dado nem altera o frete, documentos fiscais ou o painel.')
+                ->columns(['default' => 1, 'lg' => 3])
+                ->schema([
+                    Toggle::make('show_phone')->label('Exibir telefone')->default(true),
+                    Toggle::make('show_whatsapp')->label('Exibir WhatsApp')->default(true),
+                    Toggle::make('show_email')->label('Exibir e-mail')->default(true),
+                    Toggle::make('show_address')->label('Exibir endereço')->default(true)
+                        ->helperText('Oculta o endereço público no contato e no rodapé; mantém o endereço da loja e o CEP de origem do frete.'),
+                    Toggle::make('show_cnpj')->label('Exibir CNPJ')->default(true),
+                    Toggle::make('show_social_links')->label('Exibir redes sociais')->default(true),
+                ]),
             Section::make('SEO')->schema([
                 TextInput::make('seo_title')->label('Título SEO')->maxLength(255),
                 Textarea::make('seo_description')->label('Descrição SEO')->maxLength(5000)->columnSpanFull(),

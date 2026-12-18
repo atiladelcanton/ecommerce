@@ -21,6 +21,9 @@ final class AdminHelpContext
         if (str_contains($routeName, '.resources.products.')) {
             return 'produtos';
         }
+        if (str_contains($routeName, '.resources.size-guides.')) {
+            return 'tabelas-de-medidas';
+        }
         if (str_contains($routeName, '.resources.categories.')) {
             return 'categorias';
         }

@@ -2,6 +2,14 @@
 
 Filament is the administrative UI only. All business behavior belongs in Actions/domain services.
 
+## Catálogo: tabelas de medidas e clonagem de produtos
+
+O grupo **Catálogo** contém o cadastro **Tabelas de medidas**, que usa a mesma validação/editor do guia personalizado de produto. A tabela mostra a quantidade de produtos vinculados. Editar uma tabela atualiza os produtos ligados; a exclusão é bloqueada até todos serem desvinculados. A ação **Clonar tabela** cria uma cópia sem vínculos.
+
+No formulário do produto, escolha sem tabela, personalizada ou reutilizável. A troca de uma tabela personalizada para reutilizável pede confirmação porque substitui o conteúdo local. Desvincular uma reutilizável copia a versão atual para o JSON personalizado do produto. O formulário também permite cadastrar uma reutilizável rapidamente ou salvar o guia personalizado atual como reutilizável.
+
+**Clonar produto** está disponível na listagem e na edição. A confirmação abre opções de cópia; imagens e configurações de pré-venda começam desmarcadas. A ação cria o produto inativo, sem destaque, com SKU vazio e estoque zerado, e abre a edição para revisão. Imagens selecionadas recebem arquivos independentes. Variações ativas são copiadas sem SKU e com estoque zero; reservas, pedidos, vendas e históricos não são clonados.
+
 ## Planned navigation
 
 ### Dashboard

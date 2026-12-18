@@ -60,11 +60,11 @@
     @endif
     <main id="conteudo">{{ $slot }}</main>
     @if($storefrontTemplate === 2)
-        <x-store.templates.warehouse.footer :settings="$settings" :store-name="$storeName" :whatsapp-url="$whatsappUrl" :logo-url="$logoUrl" />
+        <x-store.templates.warehouse.footer :settings="$settings" :contact="$contact" :store-name="$storeName" :whatsapp-url="$whatsappUrl" :logo-url="$logoUrl" />
     @elseif(in_array($storefrontTemplate, [3, 4, 5], true))
-        <x-store.templates.creative.footer :template="$storefrontTemplate" :settings="$settings" :store-name="$storeName" :whatsapp-url="$whatsappUrl" :logo-url="$logoUrl" />
+        <x-store.templates.creative.footer :template="$storefrontTemplate" :settings="$settings" :contact="$contact" :store-name="$storeName" :whatsapp-url="$whatsappUrl" :logo-url="$logoUrl" />
     @else
-        <x-store.footer :settings="$settings" :store-name="$storeName" :whatsapp-url="$whatsappUrl" :logo-url="$logoUrl" />
+        <x-store.footer :settings="$settings" :contact="$contact" :store-name="$storeName" :whatsapp-url="$whatsappUrl" :logo-url="$logoUrl" />
     @endif
     <x-store.cookie-consent />
     <x-store.toast-container />

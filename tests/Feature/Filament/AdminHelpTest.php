@@ -93,7 +93,7 @@ final class AdminHelpTest extends TestCase
     public function test_all_configured_articles_are_written_and_bundled(): void
     {
         $topics = (array) config('admin_help.topics', []);
-        $this->assertCount(47, $topics);
+        $this->assertCount(48, $topics);
         foreach (array_keys($topics) as $slug) {
             $this->assertFileExists(resource_path('help/'.$slug.'.md'), $slug);
             $article = BundledHelpArticles::get($slug);

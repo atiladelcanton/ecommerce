@@ -20,14 +20,24 @@ final class PublicProducts
         ];
         if ($gallery) {
             $columns[] = 'size_guide';
+            $columns[] = 'size_guide_id';
         }
-
-        return Product::query()->active()->select($columns)
-            ->withSum(['reservations as reserved_stock' => fn ($q) => $q->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())], 'quantity')->with(['variants' => fn ($q) => $q->withSum(['reservations as reserved_stock' => fn ($r) => $r->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())], 'quantity'), 'category:id,name,slug,is_active', 'images' => function (HasMany $query) use ($gallery): void {
+        $relations = [
+            'variants' => fn ($q) => $q->withSum(['reservations as reserved_stock' => fn ($r) => $r->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())], 'quantity'),
+            'category:id,name,slug,is_active',
+            'images' => function (HasMany $query) use ($gallery): void {
                 $query->select(['id', 'product_id', 'path', 'alt_text', 'is_primary', 'sort_order']);
                 if (! $gallery) {
                     $query->limit(1);
                 }
-            }]);
+            },
+        ];
+        if ($gallery) {
+            $relations['sizeGuide'] = fn ($q) => $q->select(['id', 'name', 'basis', 'instructions', 'tolerance_cm', 'rows']);
+        }
+
+        return Product::query()->active()->select($columns)
+            ->withSum(['reservations as reserved_stock' => fn ($q) => $q->whereNull('consumed_at')->whereNull('released_at')->where('expires_at', '>', now())], 'quantity')
+            ->with($relations);
     }
 }

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Products;
 
+use App\Actions\Catalog\CloneProductAction;
+use App\Actions\Catalog\CreateSizeGuideAction;
 use App\Actions\Catalog\DeleteProductAction;
 use App\Domain\Access\AdminPermissions;
 use App\Domain\Catalog\Enums\ProductAvailability;
+use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\Models\SizeGuide;
 use App\Domain\Catalog\ValueObjects\ProductPricing;
 use App\Filament\Forms\Components\BrazilianMoneyInput;
 use App\Filament\Resources\Products\Pages\CreateProduct;
@@ -17,6 +21,7 @@ use App\Filament\Resources\Products\RelationManagers\ImagesRelationManager;
 use App\Filament\Support\CatalogForm;
 use App\Filament\Support\ProductVariationMatrix;
 use App\Filament\Support\RestrictsResourceByGroup;
+use App\Filament\Support\SizeGuideForm;
 use App\Support\BrazilianMoney;
 use App\Support\Catalog\ProductDescription;
 use Filament\Actions\Action;
@@ -50,9 +55,12 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Component;
+use Throwable;
 
 final class ProductResource extends Resource
 {
@@ -300,34 +308,25 @@ final class ProductResource extends Resource
                     Text::make('Para retirar um valor, exclua-o da característica e clique em Gerar / atualizar combinações. Para deixar o produto sem opções, use Remover todas as variações (ou retire a última característica e gere novamente). Depois clique em Salvar. Pedidos anteriores são preservados e reservas ativas podem impedir a exclusão.'),
                 ]),
             Section::make('Tabela de medidas (opcional)')
-                ->description('Use somente quando o produto tiver tamanhos ou medidas úteis ao comprador. Informe dados confirmados; esta tabela não altera opções, SKU, preço nem estoque.')
+                ->description('Use somente quando o produto tiver tamanhos ou medidas úteis ao comprador. Você pode informar uma tabela personalizada ou reutilizar uma tabela cadastrada no catálogo. Esta tabela não altera opções, SKU, preço nem estoque.')
                 ->schema([
-                    Select::make('size_guide.basis')->label('O que as medidas representam')
-                        ->options(['garment' => 'Medidas da peça', 'body' => 'Medidas corporais'])
-                        ->placeholder('Selecione o tipo de medida')
-                        ->helperText('Escolha “Medidas da peça” para dimensões do produto pronto; “Medidas corporais” para dimensões do corpo.'),
-                    Textarea::make('size_guide.instructions')->label('Como medir')
-                        ->rows(2)->maxLength(2000)
-                        ->placeholder('Ex.: Deixe a peça estendida em uma superfície plana antes de medir.'),
-                    TextInput::make('size_guide.tolerance_cm')->label('Tolerância informada pelo fabricante')
-                        ->numeric()->minValue(0.01)->step('0.01')->suffix('cm')
-                        ->helperText('Opcional. Preencha somente se o fornecedor ou fabricante informar uma tolerância.'),
-                    Repeater::make('size_guide.rows')->label('Tamanhos e medidas')
-                        ->defaultItems(0)->maxItems(30)->collapsible()
-                        ->addActionLabel('Adicionar tamanho')
-                        ->itemLabel(fn (array $state): string => filled($state['size'] ?? null) ? 'Tamanho '.trim((string) $state['size']) : 'Novo tamanho')
-                        ->columns(['default' => 1, 'lg' => 2])
-                        ->schema([
-                            TextInput::make('size')->label('Tamanho')->required()->maxLength(40)->placeholder('Ex.: P, M, G ou 42'),
-                            Repeater::make('measurements')->label('Medidas deste tamanho')
-                                ->defaultItems(0)->maxItems(12)->addActionLabel('Adicionar medida')
-                                ->columns(['default' => 1, 'lg' => 2])
-                                ->schema([
-                                    TextInput::make('label')->label('Nome da medida')->required()->maxLength(80)
-                                        ->placeholder('Ex.: Largura da peça, comprimento ou manga'),
-                                    TextInput::make('value_cm')->label('Valor')->required()->numeric()->minValue(0.01)->maxValue(999999.99)->step('0.01')->suffix('cm'),
-                                ]),
-                        ]),
+                    Hidden::make('size_guide_mode')->default('custom'),
+                    Actions::make(self::sizeGuideActions()),
+                    Text::make('Nenhuma tabela de medidas será exibida para este produto.')
+                        ->visible(fn (Get $get): bool => $get('size_guide_mode') === 'none'),
+                    Select::make('size_guide_id')->label('Tabela reutilizável')
+                        ->options(fn (): array => SizeGuide::query()->orderBy('name')->pluck('name', 'id')->all())
+                        ->searchable()->preload()->live()
+                        ->required(fn (Get $get): bool => $get('size_guide_mode') === 'reusable')
+                        ->visible(fn (Get $get): bool => $get('size_guide_mode') === 'reusable')
+                        ->helperText('As alterações feitas na tabela reutilizável serão refletidas neste produto.'),
+                    Text::make(fn (Get $get): HtmlString => SizeGuideForm::previewHtml(
+                        filled($get('size_guide_id')) ? SizeGuide::query()->find((int) $get('size_guide_id')) : null
+                    ))->visible(fn (Get $get): bool => $get('size_guide_mode') === 'reusable' && filled($get('size_guide_id')))->columnSpanFull(),
+                    ...array_map(
+                        fn ($component) => $component->visible(fn (Get $get): bool => $get('size_guide_mode') === 'custom'),
+                        SizeGuideForm::fields(),
+                    ),
                 ]),
             Section::make('Disponibilidade')->columns(['default' => 1, 'lg' => 2])->schema([
                 Select::make('availability')->label('Disponibilidade')->options(self::availabilityOptions())->required()->default(ProductAvailability::IMMEDIATE->value)->live(),
@@ -403,8 +402,203 @@ final class ProductResource extends Resource
                 Filter::make('on_promotion')->label('Em promoção')->query(fn (Builder $query): Builder => $query->onPromotion()),
             ])->recordActions([
                 EditAction::make()->iconButton()->tooltip('Editar'),
+                self::cloneProductAction()->iconButton()->tooltip('Clonar produto'),
                 CatalogForm::delete(fn (Product $record) => app(DeleteProductAction::class)->execute($record))->iconButton()->tooltip('Excluir'),
             ])->defaultSort('name');
+    }
+
+    /** @return array<int, Action> */
+    public static function sizeGuideActions(): array
+    {
+        return [
+            Action::make('useCustomSizeGuide')->label('Informar tabela personalizada')
+                ->icon('heroicon-o-pencil-square')->color('gray')
+                ->visible(fn (Get $get): bool => $get('size_guide_mode') === 'none')
+                ->action(function (Set $set): void {
+                    $set('size_guide_mode', 'custom');
+                }),
+            Action::make('useReusableSizeGuide')->label('Usar tabela reutilizável')
+                ->icon('heroicon-o-table-cells')->color('gray')
+                ->visible(fn (Get $get): bool => $get('size_guide_mode') === 'custom')
+                ->requiresConfirmation()
+                ->modalHeading('Usar tabela reutilizável?')
+                ->modalDescription('O conteúdo personalizado digitado neste produto será substituído pela tabela reutilizável escolhida. As tabelas reutilizáveis já cadastradas não serão alteradas.')
+                ->action(function (Set $set): void {
+                    $set('size_guide_id', null);
+                    $set('size_guide', null);
+                    $set('size_guide_mode', 'reusable');
+                }),
+            Action::make('unlinkSizeGuide')->label('Desvincular e editar cópia personalizada')
+                ->icon('heroicon-o-document-duplicate')->color('gray')
+                ->visible(fn (Get $get): bool => $get('size_guide_mode') === 'reusable')
+                ->requiresConfirmation()
+                ->modalHeading('Desvincular tabela reutilizável?')
+                ->modalDescription('O produto passará a usar uma cópia personalizada com o conteúdo atual da tabela selecionada. A tabela reutilizável original não será alterada.')
+                ->action(function (Get $get, Set $set): void {
+                    $id = $get('size_guide_id');
+                    $guide = filled($id) ? SizeGuide::query()->find((int) $id)?->toGuideArray() : null;
+                    $set('size_guide', $guide ?? ['basis' => null, 'instructions' => null, 'tolerance_cm' => null, 'rows' => []]);
+                    $set('size_guide_id', null);
+                    $set('size_guide_mode', 'custom');
+                }),
+            Action::make('removeSizeGuide')->label('Sem tabela de medidas')
+                ->icon('heroicon-o-trash')->color('danger')
+                ->visible(fn (Get $get): bool => $get('size_guide_mode') !== 'none')
+                ->requiresConfirmation()
+                ->modalHeading('Remover tabela de medidas?')
+                ->modalDescription('A tabela de medidas será removida deste produto ao salvar. Tabelas reutilizáveis cadastradas não serão excluídas.')
+                ->action(function (Set $set): void {
+                    $set('size_guide', null);
+                    $set('size_guide_id', null);
+                    $set('size_guide_mode', 'none');
+                }),
+            Action::make('createReusableSizeGuide')->label('Cadastrar nova tabela reutilizável')
+                ->icon('heroicon-o-plus')->color('primary')
+                ->visible(fn (Get $get): bool => $get('size_guide_mode') === 'reusable')
+                ->modalHeading('Nova tabela de medidas reutilizável')
+                ->modalSubmitActionLabel('Cadastrar e usar tabela')
+                ->schema([
+                    TextInput::make('guide_name')->label('Nome da nova tabela')->required()->maxLength(255),
+                    ...SizeGuideForm::fields('new_size_guide', required: true),
+                ])
+                ->action(function (array $data, Action $action, Set $set): void {
+                    $guide = is_array($data['new_size_guide'] ?? null) ? $data['new_size_guide'] : [];
+                    try {
+                        $created = app(CreateSizeGuideAction::class)->execute(array_merge($guide, [
+                            'name' => (string) ($data['guide_name'] ?? ''),
+                        ]));
+                    } catch (ValidationException $exception) {
+                        Notification::make()->danger()->title('Não foi possível cadastrar a tabela')
+                            ->body(collect($exception->errors())->flatten()->first() ?: 'Revise os dados e tente novamente.')->send();
+                        $action->halt();
+
+                        return;
+                    }
+                    $set('size_guide_id', $created->id);
+                    $set('new_size_guide', []);
+                    $set('guide_name', null);
+                    $set('size_guide_mode', 'reusable');
+                    Notification::make()->success()->title('Tabela reutilizável cadastrada')
+                        ->body('Ela já está selecionada para este produto. Salve o produto para confirmar o vínculo.')->send();
+                }),
+            Action::make('saveCustomAsReusable')->label('Salvar tabela personalizada como reutilizável')
+                ->icon('heroicon-o-bookmark')->color('gray')
+                ->visible(fn (Get $get): bool => $get('size_guide_mode') === 'custom')
+                ->modalHeading('Salvar tabela personalizada como reutilizável')
+                ->modalDescription('A tabela atual será cadastrada com um nome único e vinculada a este produto. Você poderá reutilizá-la em outros produtos.')
+                ->modalSubmitActionLabel('Salvar como reutilizável')
+                ->schema([
+                    TextInput::make('guide_name')->label('Nome da nova tabela')->required()->maxLength(255),
+                ])
+                ->action(function (Get $get, array $data, Action $action, Set $set): void {
+                    $guide = [
+                        'basis' => $get('size_guide.basis'),
+                        'instructions' => $get('size_guide.instructions'),
+                        'tolerance_cm' => $get('size_guide.tolerance_cm'),
+                        'rows' => $get('size_guide.rows') ?? [],
+                    ];
+                    try {
+                        $created = app(CreateSizeGuideAction::class)->execute(array_merge($guide, [
+                            'name' => (string) ($data['guide_name'] ?? ''),
+                        ]));
+                    } catch (ValidationException $exception) {
+                        Notification::make()->danger()->title('Não foi possível salvar a tabela')
+                            ->body(collect($exception->errors())->flatten()->first() ?: 'Revise os dados e tente novamente.')->send();
+                        $action->halt();
+
+                        return;
+                    }
+                    $set('size_guide_id', $created->id);
+                    $set('size_guide', null);
+                    $set('size_guide_mode', 'reusable');
+                    $set('guide_name', null);
+                    Notification::make()->success()->title('Tabela reutilizável cadastrada')
+                        ->body('Ela já está selecionada para este produto. Salve o produto para confirmar o vínculo.')->send();
+                }),
+        ];
+    }
+
+    public static function cloneProductAction(): Action
+    {
+        return Action::make('cloneProduct')->label('Clonar produto')
+            ->icon('heroicon-o-document-duplicate')->color('gray')
+            ->modalHeading(fn (Product $record): string => 'Clonar “'.$record->name.'”')
+            ->modalDescription('Será criado um novo produto inativo, com estoque zero e SKU em branco, para você revisar antes de publicar. O produto original não será alterado.')
+            ->modalSubmitActionLabel('Clonar e editar produto')
+            ->fillForm(fn (Product $record): array => [
+                'clone_request_id' => (string) Str::uuid(),
+                'copy_content' => true,
+                'copy_categories' => true,
+                'category_id' => $record->category_id,
+                'copy_prices' => true,
+                'price' => null,
+                'copy_shipping' => true,
+                'copy_variations' => true,
+                'copy_size_guide' => true,
+                'copy_images' => false,
+                'copy_preorder' => false,
+            ])
+            ->schema([
+                Hidden::make('clone_request_id'),
+                Section::make('O que copiar')->columns(['default' => 1, 'md' => 2])->schema([
+                    Toggle::make('copy_content')->label('Descrições, SEO e vídeo')->default(true),
+                    Toggle::make('copy_categories')->label('Categoria')->default(true)->live(),
+                    Toggle::make('copy_prices')->label('Preços e promoções')->default(true)->live(),
+                    Toggle::make('copy_shipping')->label('Peso e dimensões da embalagem')->default(true),
+                    Toggle::make('copy_variations')->label('Variações, características e opções')->default(true)
+                        ->helperText('As novas variações começam com estoque zerado e SKU em branco.'),
+                    Toggle::make('copy_size_guide')->label('Tabela de medidas')->default(true),
+                    Toggle::make('copy_images')->label('Imagens e galeria')->default(false)
+                        ->helperText('Cria cópias independentes dos arquivos de imagem.'),
+                    Toggle::make('copy_preorder')->label('Configurações de pré-venda')->default(false)
+                        ->helperText('Aplicado somente quando o produto original estiver em pré-venda. As datas e regras existentes são validadas.'),
+                ]),
+                Section::make('Dados do novo produto')->columns(['default' => 1, 'md' => 2])->schema([
+                    Select::make('category_id')->label('Categoria do novo produto')
+                        ->options(fn (): array => Category::query()->orderBy('name')->pluck('name', 'id')->all())
+                        ->searchable()->preload()
+                        ->required(fn (Get $get): bool => ! $get('copy_categories'))
+                        ->visible(fn (Get $get): bool => ! $get('copy_categories')),
+                    BrazilianMoneyInput::make('price')->label('Novo preço de venda')
+                        ->required(fn (Get $get): bool => ! $get('copy_prices'))
+                        ->visible(fn (Get $get): bool => ! $get('copy_prices'))
+                        ->helperText('Obrigatório quando os preços do original não forem copiados.'),
+                    Text::make('O novo produto será salvo inativo, sem destaque, com estoque zero e SKU em branco. O produto original não será alterado.')->color('gray')->columnSpanFull(),
+                ]),
+            ])
+            ->action(function (Product $record, array $data, Action $action, $livewire): void {
+                abort_unless(static::canCreate() && static::canView($record), 403);
+                try {
+                    $clone = app(CloneProductAction::class)->execute($record, [
+                        'copy_images' => (bool) ($data['copy_images'] ?? false),
+                        'copy_categories' => (bool) ($data['copy_categories'] ?? true),
+                        'category_id' => isset($data['category_id']) ? (int) $data['category_id'] : null,
+                        'copy_prices' => (bool) ($data['copy_prices'] ?? true),
+                        'price' => isset($data['price']) && $data['price'] !== '' ? (int) $data['price'] : null,
+                        'copy_content' => (bool) ($data['copy_content'] ?? true),
+                        'copy_shipping' => (bool) ($data['copy_shipping'] ?? true),
+                        'copy_variations' => (bool) ($data['copy_variations'] ?? true),
+                        'copy_size_guide' => (bool) ($data['copy_size_guide'] ?? true),
+                        'copy_preorder' => (bool) ($data['copy_preorder'] ?? false),
+                        'request_id' => (string) ($data['clone_request_id'] ?? ''),
+                    ]);
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->title('Não foi possível clonar o produto')
+                        ->body(collect($exception->errors())->flatten()->first() ?: 'Revise os dados e tente novamente.')->send();
+                    $action->halt();
+
+                    return;
+                } catch (Throwable) {
+                    Notification::make()->danger()->title('Não foi possível clonar o produto')
+                        ->body('Não foi possível copiar os arquivos do produto. Nenhuma alteração foi salva.')->send();
+                    $action->halt();
+
+                    return;
+                }
+                Notification::make()->success()->title('Produto clonado')
+                    ->body('Revise os dados do novo produto antes de publicar.')->send();
+                $livewire->redirect(static::getUrl('edit', ['record' => $clone]));
+            });
     }
 
     public static function getRelations(): array

@@ -46,6 +46,7 @@ Implemented Catalog decisions:
 - `cost_price`, `price`, `promotional_price`: unsigned BIGINT, integer cents. These names follow the Catalog API; no `_cents` suffix in this module.
 - `weight`: decimal(12,3), kilograms; `height`, `width`, `length`: decimal(12,2), centimeters. Eloquent returns decimal strings.
 - `size_guide`: optional nullable JSON on `products`, edited as part of the product form. Shape: `basis` (`garment` or `body`), optional `instructions`, optional manufacturer-provided `tolerance_cm`, and `rows` of `size` plus named `measurements` (`label`, `value_cm`). Measurement values are stored as decimal strings in centimeters. This guide is separate from variant identity, SKU, price, package dimensions and stock.
+- `size_guides`: reusable named measurement tables with the same validated content shape as `products.size_guide`. `products.size_guide_id` is nullable and references `size_guides.id` with `ON DELETE RESTRICT`; one table can be linked to many products. A product stores either this link or its independent `size_guide` JSON, never both. Existing custom JSON values are not migrated or rewritten.
 - Optional stock is a nonnegative integer; availability is explicitly managed, not inferred from stock.
 - `products.preparation_days` and `store_settings.preparation_days` are nullable prep overrides/defaults (0–365 business days). `orders.preparation_days` and `order_items.preparation_days` are nullable immutable snapshots; no legacy backfill.
 - `launch_interests` stores one request per product and normalized address (`UNIQUE product_id,email`; binary email collation on MySQL), optional name, notice evidence/version, attempts, state, acceptance/cancellation timestamps. Product deletion cascades these records; queue payloads carry IDs and the expected attempt number, not contact data.
@@ -61,6 +62,8 @@ Implemented Catalog decisions:
 - `CatalogSeeder` runs only in local/testing and can be repeated without duplicating records.
 
 Product variants: `product_variants` stores product_id (FK, cascade on product deletion), name, value, nullable sku, nullable unsigned integer stock, is_active (default true), sort_order (default 0) and timestamps. This slice uses only `name = Cor`; prices remain on Product. The unique (product_id, name, value) constraint prevents repeated colors. The (product_id, is_active, sort_order, id) index supports the active ordered selector. No attribute tables or variant pricing are introduced. Only active colors appear on the product detail; a color must be selected before its WhatsApp quote link is enabled.
+
+Reusable measurement tables are introduced incrementally by `2026_12_18_000002_create_size_guides_table.php` and `2026_12_18_000003_add_size_guide_id_to_products_table.php`. The guide name has a unique constraint; the nullable product FK is indexed by the database and restricts deletion while linked. `size_guide_id` is nullable, so existing products retain their JSON guide (or null) unchanged. Deploy with the normal migration command after taking the installation's usual code/database backup; no data backfill or manual migration is required.
 
 `CatalogSeeder` delegates to `DemoCatalogSeeder`: eight categories, thirty products and six colors for each of the two inks. Repeated runs preserve existing product data, variants and images. The previous known demo product fixtures are retired; empty obsolete demo categories are removed. No image fixtures are created.
 
@@ -201,6 +204,8 @@ Migrations incrementais `2026_12_14_000001_create_analytics_tables.php` e `2026_
 - `analytics_daily_events`: `date`, `event_uuid` único, `session_id`/`visitor_id`, `event_name`, `page_path`, IDs opcionais, `quantity`, `value_cents`, `search_term`, `occurred_at` e `consolidated_at`; índices por data + evento/produto/categoria/path/busca.
 
 A migration `2026_12_15_000002_add_analytics_settings_to_store_settings.php` adiciona `analytics_enabled`, `analytics_exclude_admins`, `analytics_exclude_bots`, `analytics_retention_days` e `analytics_consolidated_retention_months` em `store_settings`.
+
+A migration `2026_12_18_000001_add_storefront_visibility_to_store_settings.php` adiciona a `store_settings` os booleanos `show_phone`, `show_whatsapp`, `show_email`, `show_address`, `show_cnpj` e `show_social_links`, todos com default `true`. Eles controlam somente a exibição pública no storefront; não alteram os dados operacionais usados pelo frete, documentos fiscais ou painel.
 
 A revisão `2026_12_15_000003_complete_analytics_reporting.php` adiciona as opções JSON em `store_settings`, índice por `session_id` em `analytics_daily_sessions` e os campos agregáveis `result_count` e `engagement_ms` em `analytics_daily_events`. Campos de fatos anteriores à revisão ficam nulos até uma reconsolidação com os brutos ainda presentes.
 

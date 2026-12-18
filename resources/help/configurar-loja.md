@@ -33,6 +33,16 @@ A cor do texto dos botões é selecionada para manter contraste. Em algumas seç
 - Use os links completos de Instagram, Facebook e YouTube, começando por `https://`.
 - Contatos vazios não precisam aparecer no site: se um canal não existe, pode ser deixado em branco.
 
+## Escolher o que aparece no site
+
+No bloco **Exibição no site**, você decide quais dados preenchidos serão mostrados aos visitantes: telefone, WhatsApp, e-mail, endereço, CNPJ e redes sociais. As opções começam ligadas.
+
+1. Desligue a opção que não deve aparecer na loja pública, por exemplo **Exibir endereço** ou **Exibir telefone**.
+2. Clique em **Salvar**.
+3. Abra a loja pública e confira o contato, o rodapé e o cabeçalho.
+
+> **Importante:** desligar uma opção oculta apenas a exibição no site. O dado continua salvo e continua sendo usado no frete (inclusive pelo Melhor Envio), em documentos fiscais e no painel administrativo. Para voltar a mostrar, ligue a opção e salve novamente.
+
 ## SEO
 
 **Título SEO** é o nome exibido nos resultados de busca. **Descrição SEO** é o resumo apresentado pelos buscadores quando eles optam por utilizá-lo. Evite textos repetitivos; descreva claramente o que a loja vende.

@@ -47,6 +47,27 @@ final class StoreSettingsTest extends TestCase
         DB::table('store_settings')->insert(['id' => 2, 'store_name' => 'Outra loja']);
     }
 
+    public function test_public_visibility_defaults_to_visible_and_persists_boolean_choices(): void
+    {
+        $action = app(UpdateStoreSettingsAction::class);
+        $settings = $action->execute(['store_name' => 'SABA']);
+        foreach (['show_phone', 'show_whatsapp', 'show_email', 'show_address', 'show_cnpj', 'show_social_links'] as $field) {
+            $this->assertTrue($settings->{$field}, $field.' should default to visible.');
+        }
+
+        $updated = $action->execute([
+            'store_name' => 'SABA',
+            'show_phone' => false, 'show_whatsapp' => false, 'show_email' => false,
+            'show_address' => false, 'show_cnpj' => false, 'show_social_links' => false,
+        ]);
+        foreach (['show_phone', 'show_whatsapp', 'show_email', 'show_address', 'show_cnpj', 'show_social_links'] as $field) {
+            $this->assertFalse($updated->{$field});
+        }
+        $restored = $action->execute(['store_name' => 'SABA', 'show_address' => true]);
+        $this->assertTrue($restored->show_address);
+        $this->assertFalse($restored->show_phone);
+    }
+
     public function test_required_name_and_invalid_contact_values_are_rejected(): void
     {
         foreach ([[], ['store_name' => ''], ['store_name' => 'SABA', 'email' => 'invalid'], ['store_name' => 'SABA', 'shipping_origin_zip_code' => '123']] as $data) {

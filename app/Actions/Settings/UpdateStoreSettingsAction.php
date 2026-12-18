@@ -39,6 +39,12 @@ final class UpdateStoreSettingsAction
             'seo_description' => ['nullable', 'string', 'max:5000'],
             'blog_enabled' => ['sometimes', 'boolean'],
             'blog_show_on_home' => ['sometimes', 'boolean'],
+            'show_phone' => ['sometimes', 'boolean'],
+            'show_whatsapp' => ['sometimes', 'boolean'],
+            'show_email' => ['sometimes', 'boolean'],
+            'show_address' => ['sometimes', 'boolean'],
+            'show_cnpj' => ['sometimes', 'boolean'],
+            'show_social_links' => ['sometimes', 'boolean'],
         ];
         foreach (['state_register', 'economic_activity_code', 'legal_name', 'street', 'complement', 'neighborhood', 'city', 'seo_title'] as $field) {
             $rules[$field] = ['nullable', 'string', 'max:255'];

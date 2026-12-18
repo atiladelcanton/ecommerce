@@ -17,6 +17,7 @@ use App\Filament\Resources\Banners\BannerResource;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Products\ProductResource;
+use App\Filament\Resources\SizeGuides\SizeGuideResource;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,6 +58,7 @@ final class AdminGroupsAndPermissionsTest extends TestCase
         $this->assertTrue(OrderResource::canViewAny());
         $this->assertTrue(CategoryResource::canViewAny());
         $this->assertTrue(ProductResource::canViewAny());
+        $this->assertTrue(SizeGuideResource::canViewAny());
         $this->assertTrue(BannerResource::canViewAny());
         $this->assertFalse(StoreSettings::canAccess());
         $this->assertFalse(PaymentMethods::canAccess());
@@ -96,8 +98,10 @@ final class AdminGroupsAndPermissionsTest extends TestCase
         $this->actingAs($user);
         $this->assertTrue(BannerResource::canViewAny());
         $this->assertFalse(ProductResource::canViewAny());
+        $this->assertFalse(SizeGuideResource::canViewAny());
         $this->assertFalse(OrderResource::canViewAny());
         $this->get(ProductResource::getUrl('index'))->assertForbidden();
+        $this->get(SizeGuideResource::getUrl('index'))->assertForbidden();
     }
 
     public function test_account_without_group_cannot_access_panel(): void

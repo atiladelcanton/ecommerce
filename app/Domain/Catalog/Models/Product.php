@@ -28,6 +28,7 @@ final class Product extends Model
         'short_description',
         'description',
         'size_guide',
+        'size_guide_id',
         'seo_title',
         'seo_description',
         'youtube_url',
@@ -82,6 +83,11 @@ final class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function sizeGuide(): BelongsTo
+    {
+        return $this->belongsTo(SizeGuide::class);
     }
 
     public function images(): HasMany

@@ -33,6 +33,22 @@ trait HandlesProductForm
             ]);
         }
 
+        $mode = is_string($data['size_guide_mode'] ?? null) ? $data['size_guide_mode'] : null;
+        unset($data['size_guide_mode']);
+        if ($mode === 'none') {
+            $data['size_guide_id'] = null;
+            $data['size_guide'] = null;
+        } elseif ($mode === 'reusable') {
+            if (blank($data['size_guide_id'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'data.size_guide_id' => 'Selecione uma tabela de medidas reutilizável ou cadastre uma nova.',
+                ]);
+            }
+            $data['size_guide'] = null;
+        } elseif ($mode === 'custom') {
+            $data['size_guide_id'] = null;
+        }
+
         $aliases = [];
         foreach (array_keys($this->data['variants'] ?? []) as $index => $key) {
             $aliases['variants.'.$index] = 'variants.'.$key;

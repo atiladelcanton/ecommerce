@@ -782,6 +782,16 @@ A cor do texto dos botões é selecionada para manter contraste. Em algumas seç
 - Use os links completos de Instagram, Facebook e YouTube, começando por `https://`.
 - Contatos vazios não precisam aparecer no site: se um canal não existe, pode ser deixado em branco.
 
+## Escolher o que aparece no site
+
+No bloco **Exibição no site**, você decide quais dados preenchidos serão mostrados aos visitantes: telefone, WhatsApp, e-mail, endereço, CNPJ e redes sociais. As opções começam ligadas.
+
+1. Desligue a opção que não deve aparecer na loja pública, por exemplo **Exibir endereço** ou **Exibir telefone**.
+2. Clique em **Salvar**.
+3. Abra a loja pública e confira o contato, o rodapé e o cabeçalho.
+
+> **Importante:** desligar uma opção oculta apenas a exibição no site. O dado continua salvo e continua sendo usado no frete (inclusive pelo Melhor Envio), em documentos fiscais e no painel administrativo. Para voltar a mostrar, ligue a opção e salve novamente.
+
 ## SEO
 
 **Título SEO** é o nome exibido nos resultados de busca. **Descrição SEO** é o resumo apresentado pelos buscadores quando eles optam por utilizá-lo. Evite textos repetitivos; descreva claramente o que a loja vende.
@@ -2012,17 +2022,27 @@ Para mais exemplos e regras, consulte **[Variações, medidas e estoque](/admin/
 
 ## Passo 6 — Tabela de medidas do produto (opcional)
 
-Use a seção **Tabela de medidas (opcional)** quando o comprador precisar consultar medidas por tamanho. Ela é independente das variações, dos SKUs, dos preços e do estoque.
+Use a seção **Tabela de medidas (opcional)** quando o comprador precisar consultar medidas por tamanho. Ela é independente das variações, dos SKUs, dos preços e do estoque. Escolha uma das três modalidades:
+
+- **Sem tabela de medidas:** não mostra uma tabela na página do produto.
+- **Tabela personalizada:** este produto guarda e edita sua própria tabela.
+- **Tabela reutilizável:** selecione uma tabela cadastrada em **[Catálogo → Tabelas de medidas](/admin/size-guides)**. Alterações nessa tabela aparecem em todos os produtos vinculados.
+
+Para uma tabela personalizada, preencha os dados abaixo. Você também pode **Salvar tabela personalizada como reutilizável** para dar um nome e compartilhá-la com outros produtos. Na modalidade reutilizável, **Cadastrar nova tabela reutilizável** cria uma tabela sem sair do produto.
 
 1. Em **O que as medidas representam**, escolha **Medidas da peça** para dimensões do produto pronto ou **Medidas corporais** para dimensões do corpo.
 2. Em **Como medir**, explique o método quando isso ajudar. Por exemplo, uma peça pode ser medida estendida sobre uma superfície plana, se esse for o método confirmado para ela.
 3. Em **Tolerância informada pelo fabricante**, informe centímetros somente quando o fabricante ou fornecedor tiver confirmado esse valor. Deixe vazio quando não houver tolerância conhecida.
-4. Em **Tamanhos e medidas**, clique em **Adicionar tamanho**, escreva o tamanho e adicione uma ou mais medidas com nome e valor em centímetros. Repita para cada tamanho. Os nomes podem variar conforme o produto, por exemplo largura, comprimento, manga, circunferência ou outra medida pertinente.
-5. Clique em **Salvar**. Ao editar, altere ou remova as linhas e salve novamente para atualizar a tabela pública.
+4. Em **Tamanhos e medidas**, clique em **Adicionar tamanho**, escreva o tamanho e adicione uma ou mais medidas com nome e valor em centímetros. Repita para cada tamanho.
+5. Clique em **Salvar**. Ao editar uma tabela reutilizável no cadastro próprio, a mudança é compartilhada com os produtos vinculados.
+
+Ao trocar uma personalizada por uma reutilizável, confirme a substituição: o conteúdo personalizado atual será substituído pela tabela escolhida. Para sair de uma tabela reutilizável e manter as medidas, use **Desvincular e editar cópia personalizada**; o formulário copia a versão atual antes de desvincular. A opção **Sem tabela de medidas** pede confirmação e remove a tabela deste produto quando salvar. Essas ações não excluem tabelas reutilizáveis.
 
 Na página do produto, **Tabela de medidas** aparece recolhida perto das opções de compra. O comprador pode abri-la por teclado ou toque; em telas estreitas, a tabela pode ser deslizada dentro da própria área sem alargar a página. O link não aparece quando não há uma tabela válida.
 
 **Erros comuns:** cada tamanho precisa ter pelo menos uma medida; os valores devem ser maiores que zero e ter no máximo duas casas decimais; não repita o mesmo tamanho nem o nome de uma medida na mesma linha. Não confunda medidas da peça com medidas corporais e não publique números estimados. Produtos sem tamanho ou sem dados confirmados podem deixar toda a seção vazia.
+
+Veja o passo a passo do cadastro compartilhado em **[Tabelas de medidas reutilizáveis](/admin/ajuda?topico=tabelas-de-medidas)**.
 
 ## Passo 7 — Disponibilidade e estoque geral
 
@@ -2127,6 +2147,14 @@ Uma **máquina** disponível em 110 V e 220 V:
 5. Para pausar a venda, desative **Ativo** ou escolha **Indisponível**, conforme a necessidade. Evite excluir produtos com histórico de pedidos.
 
 Alterar o preço atual do produto **não altera os valores já registrados em pedidos anteriores**.
+
+## Clonar um produto
+
+Na lista de produtos ou na edição, clique em **Clonar produto**. Marque as informações que deseja copiar e confirme. A opção de imagens começa desligada; quando ligada, cria arquivos independentes. A pré-venda também começa desligada. Revise e salve a cópia antes de ativá-la.
+
+O novo cadastro recebe nome com indicação de cópia, slug exclusivo, SKU vazio, fica inativo e sem destaque, com estoque do produto e das variações em zero. Variações ativas podem ser copiadas sem os SKUs. Preços e promoção atual são copiados se essa opção for mantida; revise os valores antes de ativar. A tabela reutilizável mantém o vínculo compartilhado; a personalizada vira uma cópia independente.
+
+Não são copiados pedidos, reservas, vendas ou históricos, estoque reservado, identificadores externos nem quantidades de pré-venda já vendidas. Se optar por copiar uma pré-venda ainda válida, confira novamente as datas e o limite. Uma janela encerrada é removida da cópia. A clonagem nunca altera o produto original.
 
 ## Problemas comuns e como resolver
 
@@ -2833,6 +2861,48 @@ Abra **Analytics → Diagnóstico** quando os números não aparecem ou parecem 
 
 Um comando listado no Scheduler indica que está cadastrado, não que o cron está rodando. Confirme a execução recorrente e os carimbos de sucesso. Consulte `analytics:diagnose` para inspeção e, em homologação, `analytics:consolidate` para conferir a atualização. Para ausência de cobertura geográfica, use a seção de geolocalização do Diagnóstico: confira provedor efetivo Cloudflare, presença dos quatro cabeçalhos, confiança da origem e resultado da validação. Cabeçalhos recebidos com origem não confiável ou provedor administrativo desativado explicam localização vazia. Em hospedagem que restaura o IP do visitante, use `X-Analytics-Origin` com segredo em vez do peer direto. Veja `docs/analytics-maintenance.md` para procedimentos e retenção.
 ARTICLE_ANALYTICS_DIAGNOSTICO_END,
+            'tabelas-de-medidas' => <<<'ARTICLE_TABELAS_DE_MEDIDAS_END'
+## Tabelas de medidas reutilizáveis
+
+Use uma tabela reutilizável quando vários produtos compartilham a mesma grade de tamanhos e medidas. Abra **[Catálogo → Tabelas de medidas](/admin/size-guides)**. O cadastro exige acesso ao módulo de produtos do catálogo.
+
+### Criar e editar
+
+1. Clique em **Nova tabela de medidas**.
+2. Dê um nome fácil de reconhecer, como **Camiseta adulto unissex** ou **Luva de proteção tamanho padrão**.
+3. Escolha se os números são **Medidas da peça** ou **Medidas corporais**.
+4. Informe instruções e tolerância somente quando forem conhecidas.
+5. Adicione cada tamanho e uma ou mais medidas em centímetros. Confira os números e salve.
+
+Na lista, **Produtos vinculados** mostra quantos produtos usam a tabela. Ao editar e salvar, os dados novos aparecem em todos eles. Teste a página de um produto para confirmar que a medida e a orientação estão corretas. Como exemplos, roupas podem usar largura e comprimento; luvas podem usar circunferência da mão; calçados podem usar comprimento do pé, se essa for a medida confirmada pelo fornecedor.
+
+### Usar em produtos
+
+Na edição ou criação de produto, abra **Tabela de medidas (opcional)** e escolha **Usar tabela reutilizável**. Pesquise e selecione a tabela; a prévia mostra o conteúdo que será apresentado ao comprador. Salve o produto para confirmar o vínculo.
+
+Também é possível cadastrar uma nova tabela reutilizável no próprio formulário. Preencha nome e medidas na ação **Cadastrar nova tabela reutilizável**; a tabela será criada e selecionada. Depois salve o produto para confirmar o vínculo.
+
+Se o produto já tiver medidas personalizadas, o formulário oferece **Salvar tabela personalizada como reutilizável**. Informe um nome único. O conteúdo atual é copiado para o cadastro compartilhado e o produto passa a usá-lo.
+
+### Desvincular, substituir ou remover
+
+- Para ter uma cópia independente, use **Desvincular e editar cópia personalizada** no produto. A versão atual da tabela é copiada para o produto antes de remover o vínculo; mudanças futuras na tabela compartilhada não alteram essa cópia.
+- Ao trocar uma personalizada por uma reutilizável, confirme a substituição. O sistema avisa que o conteúdo local será substituído; se quiser preservá-lo, salve-o como reutilizável antes.
+- Para deixar o produto sem medidas, escolha **Sem tabela de medidas** e confirme. A remoção é salva junto com o produto.
+- Para clonar uma tabela cadastrada, use **Clonar tabela** na lista ou na edição. A nova tabela tem nome com “Cópia” e começa sem produtos vinculados.
+- Uma tabela com produtos vinculados não pode ser excluída. Desvincule ou troque cada produto primeiro; o contador ajuda a conferir.
+
+### Erros comuns e avisos
+
+- Cada tamanho precisa ter ao menos uma medida. Valores precisam ser maiores que zero e podem ter até duas casas decimais.
+- Não repita o nome de um tamanho, nem o nome de uma medida dentro do mesmo tamanho.
+- O nome da tabela precisa ser único.
+- Se não selecionar uma tabela no modo reutilizável, o produto não será salvo.
+- A tabela não muda variações de venda, preço, SKU, estoque ou dimensões de envio.
+- Confirme as medidas com o fabricante ou fornecedor antes de publicar. A tabela pública é exibida nos cinco templates da loja.
+
+Para atualização de código em outra instalação, faça backup conforme o procedimento normal, atualize o código e execute `php artisan migrate --force`. As migrations são incrementais e preservam as tabelas personalizadas já existentes; não há backfill. Homologue criando uma tabela, vinculando dois produtos de teste, editando a tabela, conferindo ambos no storefront, desvinculando um deles e confirmando que a cópia personalizada permaneceu após outra edição compartilhada.
+ARTICLE_TABELAS_DE_MEDIDAS_END,
         ];
     }
 

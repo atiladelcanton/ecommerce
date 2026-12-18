@@ -7,6 +7,7 @@ namespace Tests\Feature\Store;
 use App\Actions\Settings\UpdateStoreSettingsAction;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Settings\Models\StoreSetting;
+use App\Support\Storefront\Template;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -124,6 +125,78 @@ final class InstitutionalNavigationTest extends TestCase
     {
         StoreSetting::query()->create(['store_name' => 'SABA', 'whatsapp' => '123']);
         $this->get('/contato')->assertOk()->assertDontSee('https://wa.me/')->assertDontSee('Falar pelo WhatsApp');
+    }
+
+    public function test_hidden_contact_fields_are_omitted_from_contact_page_and_storefront_without_erasing_data(): void
+    {
+        app(UpdateStoreSettingsAction::class)->execute([
+            'store_name' => 'SABA', 'phone' => '+55 (11) 3333-2222', 'whatsapp' => '+55 (11) 99999-2222',
+            'email' => 'atendimento@example.com', 'street' => 'Rua de Teste', 'number' => '0',
+            'complement' => 'Sala 2', 'neighborhood' => 'Centro', 'city' => 'Campinas', 'state' => 'SP', 'zip_code' => '13000-000',
+            'cnpj' => '00.000.000/0001-00',
+            'instagram_url' => 'https://instagram.com/exemplo', 'facebook_url' => 'https://facebook.com/exemplo',
+            'youtube_url' => 'https://youtube.com/@exemplo',
+            'show_phone' => false, 'show_whatsapp' => false, 'show_email' => false,
+            'show_address' => false, 'show_cnpj' => false, 'show_social_links' => false,
+        ]);
+
+        $response = $this->get('/contato')->assertOk()
+            ->assertSee('Os canais de contato serão disponibilizados em breve.')
+            ->assertViewHas('addressLines', [])
+            ->assertDontSee('+55 (11) 3333-2222')
+            ->assertDontSee('+55 (11) 99999-2222')
+            ->assertDontSee('atendimento@example.com')
+            ->assertDontSee('Rua de Teste')
+            ->assertDontSee('Campinas')
+            ->assertDontSee('CEP 13000-000')
+            ->assertDontSee('00.000.000/0001-00')
+            ->assertDontSee('instagram.com/exemplo')
+            ->assertDontSee('facebook.com/exemplo')
+            ->assertDontSee('youtube.com/@exemplo');
+
+        $xpath = $this->xpath($response->getContent());
+        $this->assertSame(0, $xpath->query('//a[starts-with(@href,"tel:") or starts-with(@href,"mailto:") or starts-with(@href,"https://wa.me/")]')->length);
+        $this->assertSame(0, $xpath->query('//main//address')->length);
+
+        $settings = StoreSetting::query()->sole();
+        $this->assertSame('+55 (11) 3333-2222', $settings->phone);
+        $this->assertSame('+55 (11) 99999-2222', $settings->whatsapp);
+        $this->assertSame('atendimento@example.com', $settings->email);
+        $this->assertSame('Rua de Teste', $settings->street);
+        $this->assertSame('Campinas', $settings->city);
+        $this->assertSame('00.000.000/0001-00', $settings->cnpj);
+        $this->assertSame('https://instagram.com/exemplo', $settings->instagram_url);
+    }
+
+    public function test_visibility_choices_are_independent_on_every_storefront_template(): void
+    {
+        app(UpdateStoreSettingsAction::class)->execute([
+            'store_name' => 'SABA', 'phone' => '+55 (11) 3333-2222', 'whatsapp' => '+55 (11) 99999-2222',
+            'email' => 'atendimento@example.com', 'street' => 'Rua de Teste', 'number' => '10',
+            'city' => 'Campinas', 'state' => 'SP', 'cnpj' => '00.000.000/0001-00',
+            'instagram_url' => 'https://instagram.com/exemplo',
+            'show_phone' => false, 'show_social_links' => false,
+        ]);
+
+        foreach ([1, 2, 3] as $template) {
+            StoreSetting::query()->updateOrCreate(['id' => 1], ['template_id' => $template]);
+            Template::forgetCurrentRequest();
+            $response = $this->get('/contato')->assertOk()
+                ->assertDontSee('+55 (11) 3333-2222')
+                ->assertDontSee('instagram.com/exemplo')
+                ->assertSee('atendimento@example.com')
+                ->assertSee('+55 (11) 99999-2222')
+                ->assertSee('Rua de Teste, 10')
+                ->assertSee('Campinas / SP')
+                ->assertSee('00.000.000/0001-00');
+
+            $xpath = $this->xpath($response->getContent());
+            $this->assertSame(0, $xpath->query('//a[starts-with(@href,"tel:")]')->length);
+            $this->assertSame(1, $xpath->query('//main//a[starts-with(@href,"mailto:")]')->length);
+            $this->assertGreaterThanOrEqual(1, $xpath->query('//footer//a[starts-with(@href,"mailto:")]')->length);
+            $this->assertSame(1, $xpath->query('//main//address')->length);
+            $this->assertGreaterThanOrEqual(1, $xpath->query('//a[@href="https://wa.me/5511999992222"]')->length);
+        }
     }
 
     public function test_about_copy_can_be_edited_without_changing_the_view(): void

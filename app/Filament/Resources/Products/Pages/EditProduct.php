@@ -32,6 +32,10 @@ final class EditProduct extends EditRecord
         $data['variation_axes'] = ProductVariationMatrix::axesFromRows($rows);
         $data['cost_price'] = $this->getRecord()->cost_price;
         $data['description'] = ProductDescription::html($data['description'] ?? null);
+        $data['size_guide_id'] = $this->getRecord()->size_guide_id;
+        $data['size_guide_mode'] = $this->getRecord()->size_guide_id !== null
+            ? 'reusable'
+            : (is_array($this->getRecord()->size_guide) ? 'custom' : 'none');
 
         return $data;
     }
@@ -75,6 +79,7 @@ final class EditProduct extends EditRecord
     {
         return [
             $this->productAiAssistantAction(),
+            ProductResource::cloneProductAction(),
             CatalogForm::delete(fn (Model $record) => app(DeleteProductAction::class)->execute($record)),
         ];
     }

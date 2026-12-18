@@ -18,6 +18,10 @@ final class UpdateProductAction
     {
         return DB::transaction(function () use ($model, $data): Product {
             $locked = Product::query()->lockForUpdate()->findOrFail($model->id);
+            if (array_key_exists('size_guide_id', $data) && $data['size_guide_id'] === null
+                && ! array_key_exists('size_guide', $data) && $locked->size_guide_id !== null) {
+                $locked = app(UnlinkProductSizeGuideAction::class)->execute($locked);
+            }
             $variants = $data['variants'] ?? null;
             unset($data['variants']);
             $validated = $this->validation->product($data, $locked);

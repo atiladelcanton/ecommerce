@@ -105,6 +105,33 @@ final class BannersAndSettingsAdminTest extends TestCase
         $this->assertSame('Saba Equipamentos', $settings->fresh()->store_name);
     }
 
+    public function test_settings_visibility_toggles_default_on_and_persist_off(): void
+    {
+        $page = Livewire::test(StoreSettings::class)
+            ->assertFormSet([
+                'show_phone' => true, 'show_whatsapp' => true, 'show_email' => true,
+                'show_address' => true, 'show_cnpj' => true, 'show_social_links' => true,
+            ]);
+
+        $page->fillForm([
+            'store_name' => 'SABA', 'phone' => '+55 (11) 3333-2222', 'street' => 'Rua de Teste',
+            'show_phone' => false, 'show_address' => false, 'show_cnpj' => false,
+        ])->call('save')->assertHasNoFormErrors()->assertNotified('Configurações salvas');
+
+        $settings = StoreSetting::query()->sole();
+        $this->assertFalse($settings->show_phone);
+        $this->assertFalse($settings->show_address);
+        $this->assertFalse($settings->show_cnpj);
+        $this->assertTrue($settings->show_whatsapp);
+        $this->assertTrue($settings->show_email);
+        $this->assertTrue($settings->show_social_links);
+        $this->assertSame('+55 (11) 3333-2222', $settings->phone);
+        $this->assertSame('Rua de Teste', $settings->street);
+        Livewire::test(StoreSettings::class)->assertFormSet([
+            'show_phone' => false, 'show_address' => false, 'show_cnpj' => false,
+        ]);
+    }
+
     public function test_settings_validation_errors_are_bound_to_form_fields(): void
     {
         Livewire::test(StoreSettings::class)->fillForm(['store_name' => ''])
