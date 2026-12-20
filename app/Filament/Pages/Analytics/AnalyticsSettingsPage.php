@@ -32,7 +32,7 @@ final class AnalyticsSettingsPage extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static ?int $navigationSort = 13;
+    protected static ?int $navigationSort = 14;
 
     protected string $view = 'filament.pages.analytics.settings';
 

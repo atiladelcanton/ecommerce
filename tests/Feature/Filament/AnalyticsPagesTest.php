@@ -10,6 +10,7 @@ use App\Domain\Access\Models\AdminGroup;
 use App\Filament\Pages\Analytics\Acquisition;
 use App\Filament\Pages\Analytics\AnalyticsSettingsPage;
 use App\Filament\Pages\Analytics\Audience;
+use App\Filament\Pages\Analytics\Campaigns;
 use App\Filament\Pages\Analytics\Conversion;
 use App\Filament\Pages\Analytics\Diagnostics;
 use App\Filament\Pages\Analytics\Events;
@@ -46,7 +47,7 @@ final class AnalyticsPagesTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         foreach ([
-            Overview::class, Realtime::class, Audience::class, Acquisition::class, Locations::class,
+            Overview::class, Realtime::class, Audience::class, Acquisition::class, Campaigns::class, Locations::class,
             Technology::class, Navigation::class, Searches::class, Products::class, Events::class,
             Conversion::class, Retention::class, AnalyticsSettingsPage::class, Diagnostics::class,
         ] as $page) {
@@ -126,6 +127,7 @@ final class AnalyticsPagesTest extends TestCase
 
         $this->assertTrue(Overview::canAccess());
         $this->assertTrue(Diagnostics::canAccess());
+        $this->assertTrue(Campaigns::canAccess());
         $this->assertFalse(AnalyticsSettingsPage::canAccess());
 
         $this->get(Overview::getUrl())->assertOk();
@@ -183,5 +185,6 @@ final class AnalyticsPagesTest extends TestCase
 
         $this->assertTrue(Overview::canAccess());
         $this->assertFalse(AnalyticsSettingsPage::canAccess());
+        $this->assertFalse(Campaigns::canAccess());
     }
 }

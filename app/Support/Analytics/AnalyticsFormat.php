@@ -146,6 +146,7 @@ final class AnalyticsFormat
             'paid_campaign' => 'Campanha paga',
             'social' => 'Redes sociais',
             'email' => 'E-mail',
+            'messaging' => 'Mensagens',
             'referral' => 'Referência',
             'other' => 'Outros',
             default => $source,

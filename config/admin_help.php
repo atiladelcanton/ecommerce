@@ -43,6 +43,7 @@ return [
         'analytics-tempo-real' => ['title' => 'Analytics: Tempo real', 'group' => 'Analytics', 'summary' => 'Confira se a vitrine está registrando atividade consentida nos últimos cinco minutos.'],
         'analytics-publico' => ['title' => 'Analytics: Público', 'group' => 'Analytics', 'summary' => 'Entenda novos visitantes, recorrência, frequência, dias e horários.'],
         'analytics-aquisicao' => ['title' => 'Analytics: Aquisição', 'group' => 'Analytics', 'summary' => 'Compare campanhas, origens, mídias e domínios de referência.'],
+        'analytics-campanhas' => ['title' => 'Analytics: Campanhas e links orgânicos', 'group' => 'Analytics', 'summary' => 'Cadastre campanhas de divulgação, gere links UTM e acompanhe os resultados.'],
         'analytics-localizacao' => ['title' => 'Analytics: Localização', 'group' => 'Analytics', 'summary' => 'Interprete países, regiões, cidades e cobertura geográfica.'],
         'analytics-tecnologia' => ['title' => 'Analytics: Tecnologia', 'group' => 'Analytics', 'summary' => 'Compare dispositivos, navegadores e sistemas e priorize testes da vitrine.'],
         'analytics-navegacao' => ['title' => 'Analytics: Navegação', 'group' => 'Analytics', 'summary' => 'Encontre entradas, saídas, transições e tempo ativo por página.'],

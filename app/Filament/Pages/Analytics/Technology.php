@@ -14,7 +14,7 @@ final class Technology extends BaseAnalyticsPage
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 7;
 
     protected static ?string $analyticsDescription = 'Dispositivos, navegadores e sistemas operacionais.';
 

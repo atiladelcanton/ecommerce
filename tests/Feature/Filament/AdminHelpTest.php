@@ -93,7 +93,7 @@ final class AdminHelpTest extends TestCase
     public function test_all_configured_articles_are_written_and_bundled(): void
     {
         $topics = (array) config('admin_help.topics', []);
-        $this->assertCount(48, $topics);
+        $this->assertCount(49, $topics);
         foreach (array_keys($topics) as $slug) {
             $this->assertFileExists(resource_path('help/'.$slug.'.md'), $slug);
             $article = BundledHelpArticles::get($slug);
@@ -108,7 +108,7 @@ final class AdminHelpTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $topics = collect(config('admin_help.topics'))->where('group', 'Analytics');
-        $this->assertCount(15, $topics);
+        $this->assertCount(16, $topics);
         foreach ($topics->except('analytics') as $topic => $metadata) {
             $page = $topic === 'analytics-visao-geral' ? 'analytics' : $topic;
             $route = 'filament.admin.pages.'.$page;
@@ -116,6 +116,7 @@ final class AdminHelpTest extends TestCase
             $this->get(route($route))->assertOk()->assertSee('topico='.$topic.'"', false);
             $this->get(Help::getUrl(['topico' => $topic]))->assertOk()->assertSee($metadata['title']);
         }
+        $this->assertSame('analytics-campanhas', AdminHelpContext::topicForRoute('filament.admin.pages.analytics-campanhas'));
         $this->get(Help::getUrl(['q' => 'termo exibido']))->assertOk()->assertSee('Analytics: Pesquisas');
     }
 

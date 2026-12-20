@@ -14,7 +14,7 @@ final class Products extends BaseAnalyticsPage
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shopping-bag';
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $analyticsDescription = 'Visualizações, carrinho, pedidos e receita por produto.';
 

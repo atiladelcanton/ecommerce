@@ -14,7 +14,7 @@ final class Navigation extends BaseAnalyticsPage
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-path';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 8;
 
     protected static ?string $analyticsDescription = 'Entradas, saídas, páginas mais vistas e fluxo entre páginas.';
 

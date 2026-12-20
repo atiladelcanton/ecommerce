@@ -41,6 +41,8 @@ final class AdminPermissions
 
     public const ANALYTICS_VIEW = 'analytics_view';
 
+    public const ANALYTICS_CAMPAIGNS = 'analytics_campaigns';
+
     public const ANALYTICS_SETTINGS = 'analytics_settings';
 
     public const ACCESS = 'access_management';
@@ -64,6 +66,7 @@ final class AdminPermissions
             self::SETTINGS_SHIPPING => 'Configurações — Meios de entrega (Melhor Envio)',
             self::SETTINGS_AI => 'Configurações — IA (Groq)',
             self::ANALYTICS_VIEW => 'Analytics — Relatórios e diagnóstico',
+            self::ANALYTICS_CAMPAIGNS => 'Analytics — Gerenciar campanhas e links orgânicos',
             self::ANALYTICS_SETTINGS => 'Analytics — Configurações de coleta e retenção',
             self::ACCESS => 'Administração — Usuários e grupos',
         ];
@@ -77,6 +80,7 @@ final class AdminPermissions
             self::SALES_COUPONS, self::SALES_CUSTOMERS,
             self::SALES_ORDERS, self::SALES_FINANCE, self::SALES_INFLUENCERS,
             self::ANALYTICS_VIEW,
+            self::ANALYTICS_CAMPAIGNS,
         ];
     }
 

@@ -14,7 +14,7 @@ final class Locations extends BaseAnalyticsPage
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-map-pin';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $analyticsDescription = 'Países, estados e cidades com cobertura geográfica declarada.';
 

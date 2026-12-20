@@ -210,3 +210,7 @@ A migration `2026_12_18_000001_add_storefront_visibility_to_store_settings.php` 
 A revisão `2026_12_15_000003_complete_analytics_reporting.php` adiciona as opções JSON em `store_settings`, índice por `session_id` em `analytics_daily_sessions` e os campos agregáveis `result_count` e `engagement_ms` em `analytics_daily_events`. Campos de fatos anteriores à revisão ficam nulos até uma reconsolidação com os brutos ainda presentes.
 
 Não há IP, latitude/longitude, CEP, user agent bruto ou dados de cartão nessas tabelas. Colunas monetárias são inteiros em centavos. O prune e o reconcile usam transações/lotes e o cache `database`; detalhes operacionais em `docs/analytics.md` e `docs/analytics-maintenance.md`.
+
+### Campanhas orgânicas do Analytics (2026-12-19)
+
+A migration `2026_12_19_000001_create_analytics_campaign_tables.php` adiciona `analytics_campaigns` (nome, descrição, identificador UTM único e estável, vigência e status) e `analytics_campaign_links` (campanha, destino público direto, origem/mídia/conteúdo e status). Os links guardam SHA-256 do endereço final para impedir duplicidade por campanha sem indexar o URL longo. Arquivamento preserva campanhas, links e dados de Analytics. Os resultados reutilizam `utm_campaign`/`utm_content` e os eventos/sessões consolidados existentes; nenhuma tabela de eventos, pedidos ou pagamentos é copiada.

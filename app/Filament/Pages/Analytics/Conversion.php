@@ -14,7 +14,7 @@ final class Conversion extends BaseAnalyticsPage
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-trending-up';
 
-    protected static ?int $navigationSort = 11;
+    protected static ?int $navigationSort = 12;
 
     protected static ?string $analyticsDescription = 'Funil da visita até a compra aprovada, com abandono do checkout.';
 

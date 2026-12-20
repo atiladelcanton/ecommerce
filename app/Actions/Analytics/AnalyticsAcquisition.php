@@ -33,6 +33,8 @@ final class AnalyticsAcquisition
             in_array($medium, ['email', 'e-mail', 'newsletter'], true) => 'email',
             in_array($medium, ['cpc', 'ppc', 'paid_search', 'paid'], true) => $search || $medium === 'paid_search' ? 'paid_search' : 'paid_campaign',
             in_array($medium, ['paid_social', 'display', 'cpm'], true) => 'paid_campaign',
+            $medium === 'messaging' => 'messaging',
+            $medium === 'referral' => 'referral',
             $social || $medium === 'social' => 'social',
             $search || $medium === 'organic' => 'organic_search',
             $referrer !== null => 'referral',

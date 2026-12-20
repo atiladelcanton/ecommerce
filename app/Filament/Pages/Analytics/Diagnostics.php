@@ -20,7 +20,7 @@ final class Diagnostics extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
-    protected static ?int $navigationSort = 14;
+    protected static ?int $navigationSort = 15;
 
     protected string $view = 'filament.pages.analytics.diagnostics';
 

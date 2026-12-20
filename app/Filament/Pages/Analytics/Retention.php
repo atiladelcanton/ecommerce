@@ -14,7 +14,7 @@ final class Retention extends BaseAnalyticsPage
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-uturn-left';
 
-    protected static ?int $navigationSort = 12;
+    protected static ?int $navigationSort = 13;
 
     protected static ?string $analyticsDescription = 'Coortes, retorno D1/D7/D14/D30 e recompra.';
 

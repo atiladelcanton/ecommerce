@@ -14,7 +14,7 @@ final class Events extends BaseAnalyticsPage
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-bolt';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 11;
 
     protected static ?string $analyticsDescription = 'Catálogo de eventos registrados e volume por tipo.';
 

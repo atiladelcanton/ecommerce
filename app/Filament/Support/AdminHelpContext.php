@@ -14,6 +14,9 @@ final class AdminHelpContext
         if (str_starts_with($routeName, 'filament.admin.pages.analytics')) {
             $page = substr($routeName, strlen('filament.admin.pages.'));
             $topic = $page === 'analytics' ? 'analytics-visao-geral' : $page;
+            if ($topic === 'analytics-campanhas') {
+                return $topic;
+            }
 
             return array_key_exists($topic, (array) config('admin_help.topics')) ? $topic : 'analytics';
         }
